@@ -128,8 +128,8 @@ fn print_index(app: &Command) {
 }
 
 fn print_help(text: &str) {
-    for line in text.lines() {
-        if line.starts_with("# ") {
+    for (i, line) in text.lines().enumerate() {
+        if i == 0 && line.starts_with("# ") {
             cprintln!("<bold,cyan>{}</bold,cyan>", line);
         } else if line.starts_with("## ") {
             cprintln!("<bold,yellow>{}</bold,yellow>", line);
@@ -286,39 +286,43 @@ fn print_config() {
         entitlements_json_path = "entitlements.json"       # JSON entitlements
         archs                  = ["arm64", "x86_64"]       # default: host arch only
         target_name            = "MyApp"                   # Swift executableTarget; default: app.name
-        embed_libs             = ["libFoo.dylib"]           # dylibs/.frameworks; see `strudel help dylibs`
+        embed_libs             = ["libFoo.dylib"]          # dylibs/.frameworks; see `strudel help dylibs`
 
-        resources_dir         = "Resources"               # all files here copied into Contents/Resources/
+        resources_dir          = "Resources"               # all files here copied into Contents/Resources/
         resources              = ["Assets/logo.png"]       # individual files/folders to copy into Contents/Resources/
         assets_dir             = "Sources/App/Assets.xcassets"  # xcassets catalog; see below
         </>
-        Both resolve relative to the config file's directory unless absolute, same as
-        any other path. If the resolved location does not exist, strudel falls back to
-        the current build's `.build/<<triple>>/release/` output dir instead. A bare
-        name (e.g. a SwiftPM-generated resource bundle) then works without a path.
+        `resources_dir` and `resources` resolve relative to the config file's directory
+        unless absolute, same as any other path. If the resolved location does not
+        exist, strudel falls back to the current build's `.build/<<triple>>/release/`
+        output dir instead. A bare name (e.g. a SwiftPM-generated resource bundle)
+        then works without a path.
 
         ## [[build.copy]] optional, repeatable
-        # Arbitrary files/directories copied to a caller-chosen destination inside the
-        # bundle (e.g. a helper binary), optionally signed. See <blue>strudel help copy</>.
+        Arbitrary files/directories copied to a caller-chosen destination inside the
+        bundle (e.g. a helper binary), optionally signed. See <blue>strudel help copy</>.
         <magenta>
         [[build.copy]]
         src      = "path/to/helper"
         dest_dir = "Contents/MacOS"
         sign     = true
+        entitlements_json_path = "helper-entitlements.json"  # optional, requires sign = true
         </>
         ## build.assets_dir
-        # xcassets catalog compiled via actool. On macOS it compiles into
-        # Contents/Resources/Assets.car and does not contain the app icon. The macOS
-        # deployment target is read from Package.swift's platforms entry; defaults
-        # to 14.0 if none. On iOS it is the full catalog and takes precedence over
-        # [build.icon].
+
+        xcassets catalog compiled via actool. On macOS it compiles into
+        Contents/Resources/Assets.car and does not contain the app icon. The macOS
+        deployment target is read from Package.swift's platforms entry; defaults
+        to 14.0 if none. On iOS it is the full catalog and takes precedence over
+        [build.icon].
 
         ## [provisioning] optional
-        # Settings that talk to the developer account, for the app's bundle ID. Set
-        # inside each [[target]] as provisioning.*, or as a [provisioning] table in
-        # the single-target form. A top-level [provisioning] in a multi-target config
-        # supplies `backend` and `containers` defaults. See
-        # <blue>strudel help entitlements</>.
+
+        Settings that talk to the developer account, for the app's bundle ID. Set
+        inside each [[target]] as provisioning.*, or as a [provisioning] table in
+        the single-target form. A top-level [provisioning] in a multi-target config
+        supplies `backend` and `containers` defaults. See
+        <blue>strudel help entitlements</>.
         <magenta>
         [provisioning]
         profile      = "MyApp.provisionprofile"  # a path, or "auto" to have strudel manage it via API
@@ -326,12 +330,14 @@ fn print_config() {
         containers   = ["iCloud.com.example.app"]  # linked with `strudel icloud-containers link`
         backend      = "app_store_connect"  # iOS only; or "free"
         </>
-        # `profile` is required for some entitlements. Builds never create or link
-        # containers, they must be managed explicitly.
+        `profile` is required for some entitlements. Builds never create or link
+        containers, they must be managed explicitly.
+
         ## [build.icon] optional; no icon if unset
-        # Either a png or icns file copied in unmodified (set icon.path), or
-        # generate an icon from a png or svg at build time (icon.src). For iOS
-        # targets, assets_dir takes precedence if both are set.
+
+        Either a png or icns file copied in unmodified (set icon.path), or
+        generate an icon from a png or svg at build time (icon.src). For iOS
+        targets, assets_dir takes precedence if both are set.
         <magenta>
         icon.src        = "art.png"
         icon.scale      = 1.2               # optional
@@ -474,9 +480,10 @@ fn print_signing() {
 
         strudel signs inside-out:
           1. Embedded dylibs (Contents/Frameworks)
-          2. Each extension bundle (.appex or .systemextension), with the extension's
+          2. Copied items with `sign = true` ([[build.copy]])
+          3. Each extension bundle (.appex or .systemextension), with the extension's
              entitlements
-          3. Host .app (with the host entitlements)
+          4. Host .app (with the host entitlements)
 
         We do not use --deep on the host sign as it would incorrectly re-apply host entitlements
         to nested bundles.
@@ -903,8 +910,9 @@ fn print_extensions() {
         A macOS System Extension (Network Extension or Endpoint Security), embedded under
         Contents/Library/SystemExtensions/. Unlike app extensions, a system extension is not
         sandboxed alongside the host app: once installed it runs as its own long-lived,
-        OS-managed process, activated at runtime by the host app via `SystemExtensions.framework` (`OSSystemExtensionRequest`). strudel only assembles and signs the bundle.
-        It does not call that API for you.
+        OS-managed process, activated at runtime by the host app via
+        `SystemExtensions.framework` (`OSSystemExtensionRequest`). strudel only assembles
+        and signs the bundle. It does not call that API for you.
         <magenta>
         [[extensions]]
         kind                  = "system_extension"
@@ -1010,8 +1018,8 @@ fn print_extensions() {
 
         ## Sign order
 
-        Inside-out: embedded dylibs -> each extension bundle (.appex, .systemextension, .xpc) ->
-        host .app. `--deep` is not used on the host as it would apply host entitlements to
+        Inside-out: embedded dylibs -> signed [[build.copy]] items -> each extension bundle
+        (.appex, .systemextension, .xpc) -> host .app. `--deep` is not used on the host as it would apply host entitlements to
         nested bundles incorrectly.
     "#});
 }
@@ -1156,7 +1164,7 @@ fn print_dylibs() {
 
         For each dylib, strudel:
           1. Copies it into Contents/Frameworks/
-          2. Re-writes its install name to @rpath/libFoo.dylib
+          2. Rewrites its install name to @rpath/libFoo.dylib
           3. Updates the executable's load command to use @rpath/libFoo.dylib
           4. Signs the dylib (before signing the outer bundle)
 
@@ -1205,11 +1213,11 @@ fn print_copy() {
         [[build.copy]]
         src      = "path/to/helper"     # relative to the config file's directory
         dest_dir = "Contents/MacOS"     # relative to the bundle root
-        sign     = true                  # codesign after copying; default: false
+        sign     = true                 # codesign after copying; default: false
         entitlements_json_path = "helper-entitlements.json"  # optional, requires sign = true
         </>
-        This copies `path/to/helper` to `Contents/MacOS/helper` with the same file name. `dest_dir` is created (including parent directories) if it
-        doesn't already exist. Repeat `[[build.copy]]` for multiple entries.
+        This copies `path/to/helper` to `Contents/MacOS/helper` with the same file name.
+        `dest_dir` is created (including parent directories) if it doesn't already exist. Repeat `[[build.copy]]` for multiple entries.
 
         ## Signing
 
@@ -1224,9 +1232,9 @@ fn print_copy() {
             `--deep`, since it may contain nested code of its own
           - a plain file (e.g. a flat helper binary) is signed directly, no `--deep`
 
-        Files with `sign = false` (the default) are copied as-is and rely on the
-        outer bundle's `codesign --deep` (if any) or are exempt from signing
-        entirely (e.g. plain data files, scripts).
+        Files with `sign = false` (the default) are copied as-is. The host sign does
+        not use `--deep`, so they stay unsigned. This suits plain data files and
+        scripts. A Mach-O executable or nested bundle needs `sign = true`.
 
         `entitlements_json_path`, like extensions' entitlements, gives the copied
         item its own entitlements at signing time instead of inheriting the host
@@ -1344,13 +1352,14 @@ fn print_ci() {
 
               - name: Release
                 env:
-                  APPLE_SIGNING_IDENTITY:     ${{ secrets.APPLE_SIGNING_IDENTITY }}
-                  APPLE_TEAM_ID:              ${{ secrets.APPLE_TEAM_ID }}
-                  APPLE_CERTIFICATE:          ${{ secrets.APPLE_CERTIFICATE }}
-                  APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-                  APPLE_API_ISSUER:           ${{ secrets.APPLE_API_ISSUER }}
-                  APPLE_API_KEY:              ${{ secrets.APPLE_API_KEY }}
+                  APPLE_SIGNING_IDENTITY:     ${{{{ secrets.APPLE_SIGNING_IDENTITY }}}}
+                  APPLE_TEAM_ID:              ${{{{ secrets.APPLE_TEAM_ID }}}}
+                  APPLE_CERTIFICATE:          ${{{{ secrets.APPLE_CERTIFICATE }}}}
+                  APPLE_CERTIFICATE_PASSWORD: ${{{{ secrets.APPLE_CERTIFICATE_PASSWORD }}}}
+                  APPLE_API_ISSUER:           ${{{{ secrets.APPLE_API_ISSUER }}}}
+                  APPLE_API_KEY:              ${{{{ secrets.APPLE_API_KEY }}}}
                   APPLE_API_KEY_PATH:         AuthKey.p8
+                  APPLE_API_KEY_CONTENTS:     ${{{{ secrets.APPLE_API_KEY_CONTENTS }}}}
                 run: |
                   echo "$APPLE_API_KEY_CONTENTS" > AuthKey.p8
                   strudel release --ci
@@ -1506,7 +1515,7 @@ fn print_ios_app() {
         Things that are easy to skip, don't fail the build, but are visibly wrong
         (or cause a rejection) at runtime.
 
-        ## Info.plist data are set in info_json_path
+        ## Info.plist data is set in info_json_path
 
         strudel generates Info.plist itself from the JSON file at <magenta>build.info_json_path</>.
         Note that the CFBundle* identity keys (identifier, name, version, build number)
@@ -1640,7 +1649,7 @@ fn print_macos_app() {
         Items that pass the build but look unpolished, or break
         sandboxed/notarized builds.
 
-        ## Info.plist data are set in info_json_path
+        ## Info.plist data is set in info_json_path
 
         strudel generates Info.plist itself from the JSON file at <magenta>build.info_json_path</>.
         It always writes CFBundleExecutable, CFBundleIdentifier, CFBundlePackageType
