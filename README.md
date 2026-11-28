@@ -345,9 +345,9 @@ The sections below describe a single target. In a multi-target config they nest 
 | [`[build]`](#build-optional)                    | no       | Sources, output dir, icon, resources, architectures                  |
 | [`[build.build_env]`](#buildbuild_env-optional) | no       | Extra env vars for `swift build`                                     |
 | [`[[build.copy]]`](#buildcopy-optional)         | no       | Files copied to arbitrary locations in the bundle, optionally signed |
-| [`[ios]`](#ios-optional-experimental)           | no       | Simulator, device, and provisioning settings for iOS                 |
+| [`[ios]`](#ios-optional-experimental)           | no       | Simulator, device, and icon settings for iOS                         |
+| [`[provisioning]`](#provisioning-optional)      | no       | Provisioning profile, capabilities, iCloud containers, iOS backend   |
 | [`[[extensions]]`](#extensions-optional)        | no       | Embedded `.appex`, `.systemextension`, and `.xpc` bundles            |
-| [`assets_dir`](#assets_dir-optional)            | no       | `.xcassets` catalog compiled with `actool`                           |
 | [`[dmg]`](#dmg-optional)                        | no       | Finder window layout of the release DMG                              |
 | [`[apple]`](#apple-optional)                    | no       | Signing, notarization, and provisioning identifiers                  |
 
@@ -368,18 +368,19 @@ The relationship between version and build_number is that a version ([`CFBundleS
 
 ### `[build]` (optional)
 
-| Key                      | Type     | Default             | Description                                                                                                                                                                                                      |
-| ------------------------ | -------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source_dir`             | string   | `.`                 | Swift package directory (relative to config file)                                                                                                                                                                |
-| `build_dir`              | string   | `.build/dist`       | Output directory for artifacts (relative to `source_dir`)                                                                                                                                                        |
-| `info_json_path`         | string   | *(none)*            | JSON describing `Info.plist` keys; converted to `Info.plist` via `plutil`. If omitted, strudel starts from an empty object and injects only the keys below                                                       |
-| `entitlements_json_path` | string   | *(none)*            | JSON entitlements; converted to a plist and passed to `codesign`                                                                                                                                                 |
-| `icon`                   | table    | *(none)*            | Bundle icon; see below. If unset, the bundle has no icon                                                                                                                                                         |
-| `archs`                  | string[] | host architecture   | Architectures passed to `swift build --arch`. Set multiple for a universal binary, e.g. `["arm64", "x86_64"]`                                                                                                    |
-| `target_name`            | string   | value of `app.name` | Swift executable target name, if it differs from the app name                                                                                                                                                    |
-| `embed_libs`             | string[] | *(none)*            | Dynamic C FFI libraries to embed in `Contents/Frameworks` and sign. Paths relative to config file                                                                                                                |
-| `resources_dir`          | string   | *(none)*            | Directory whose contents are copied in full into `Contents/Resources/`                                                                                                                                           |
-| `resources`              | string[] | *(none)*            | Individual files or folders to copy into `Contents/Resources/` by filename                                                                                                                                       |
+| Key                      | Type     | Default             | Description                                                                                                                                                |
+| ------------------------ | -------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source_dir`             | string   | `.`                 | Swift package directory (relative to config file)                                                                                                          |
+| `build_dir`              | string   | `.build/dist`       | Output directory for artifacts (relative to `source_dir`)                                                                                                  |
+| `info_json_path`         | string   | *(none)*            | JSON describing `Info.plist` keys; converted to `Info.plist` via `plutil`. If omitted, strudel starts from an empty object and injects only the keys below |
+| `entitlements_json_path` | string   | *(none)*            | JSON entitlements; converted to a plist and passed to `codesign`                                                                                           |
+| `icon`                   | table    | *(none)*            | Bundle icon; see below. If unset, the bundle has no icon                                                                                                   |
+| `archs`                  | string[] | host architecture   | Architectures passed to `swift build --arch`. Set multiple for a universal binary, e.g. `["arm64", "x86_64"]`                                              |
+| `target_name`            | string   | value of `app.name` | Swift executable target name, if it differs from the app name                                                                                              |
+| `embed_libs`             | string[] | *(none)*            | Dynamic C FFI libraries to embed in `Contents/Frameworks` and sign. Paths relative to config file                                                          |
+| `resources_dir`          | string   | *(none)*            | Directory whose contents are copied in full into `Contents/Resources/`                                                                                     |
+| `resources`              | string[] | *(none)*            | Individual files or folders to copy into `Contents/Resources/` by filename                                                                                 |
+| `assets_dir`             | string   | *(none)*            | `.xcassets` catalog compiled with `actool`; see [`assets_dir`](#build-assets_dir)                                                                          |
 
 #### `[build.icon]` (optional)
 
@@ -440,22 +441,21 @@ Set `sign = true` for any Mach-O executable or nested bundle, since nested code 
 
 ### `[ios]` (optional, experimental)
 
-For iOS apps, this contains settings for `strudel run --sim` and `strudel run --device`. iOS support is experimental. All fields are optional. The `app_store_connect` provisioning backend needs an App Store Connect API key under `[apple]`. For a free Apple ID, set `provisioning = "free"` and run `strudel login`.
+For iOS apps, this contains settings for `strudel run --sim` and `strudel run --device`. iOS support is experimental. All fields are optional. The provisioning backend is set by [`[provisioning] backend`](#provisioning-optional). The `app_store_connect` backend needs an App Store Connect API key under `[apple]` or in the environment. For a free Apple ID, set `backend = "free"` and run `strudel login`.
 
-| Key                 | Type   | Default               | Description                                                                                      |
-| ------------------- | ------ | --------------------- | ------------------------------------------------------------------------------------------------ |
-| `provisioning`      | string | `"app_store_connect"` | `"app_store_connect"` (paid account, 1-year profiles) or `"free"` (any Apple ID, 7-day profiles) |
-| `simulator`         | string | `"iPhone 16"`         | Simulator name for `strudel run --sim`; override with `--sim <name>`                             |
-| `device`            | string | *(auto)*              | Device name or UDID for `strudel run --device`; auto-detected if unset                           |
-| `deployment_target` | string | `"18.0"`              | iOS deployment target, e.g. `"17.0"`                                                             |
-| `device_family`     | array  | `["iphone"]`          | `"iphone"` and/or `"ipad"`; add `"ipad"` for a universal app                                     |
-| `app_icon_name`     | string | `"AppIcon"`           | Icon set name inside the target's [`assets_dir`](#assets_dir-optional)                           |
+| Key                 | Type   | Default       | Description                                                            |
+| ------------------- | ------ | ------------- | ---------------------------------------------------------------------- |
+| `simulator`         | string | `"iPhone 16"` | Simulator name for `strudel run --sim`; override with `--sim <name>`   |
+| `device`            | string | *(auto)*      | Device name or UDID for `strudel run --device`; auto-detected if unset |
+| `deployment_target` | string | `"18.0"`      | iOS deployment target, e.g. `"17.0"`                                   |
+| `device_family`     | array  | `["iphone"]`  | `"iphone"` and/or `"ipad"`; add `"ipad"` for a universal app           |
+| `app_icon_name`     | string | `"AppIcon"`   | Icon set name inside the target's [`assets_dir`](#build-assets_dir)    |
 
 > [!NOTE]
 > The flat, single-target form (a top-level `[app]`, as shown above) is always macOS, so `[ios]` only applies inside an iOS `[[target]]` block, or as a top-level fallback for iOS targets. See [Multiple targets](#multiple-targets).
 
 > [!TIP]
-> strudel can auto-manage device registration and development provisioning profiles via the App Store Connect API. The usual flow is `strudel devices add` once, then `strudel run --device` to build, install, and launch. See [iOS device builds](#ios-device-builds) for the full workflow, or set `provisioning_profile` on the target to manage the profile yourself.
+> strudel can auto-manage device registration and development provisioning profiles via the App Store Connect API. The usual flow is `strudel devices add` once, then `strudel run --device` to build, install, and launch. See [iOS device builds](#ios-device-builds) for the full workflow, or set [`[provisioning] profile`](#provisioning-optional) on the target to manage the profile yourself.
 
 ### `[[extensions]]` (optional)
 
@@ -501,34 +501,39 @@ An array of zero or more extensions embedded in the host app. Each entry produce
 | `system_extension_type` | string | *(required)* | `"network_extension"` or `"endpoint_security"`                     |
 | `principal_class`       | string | *(none)*     | `NSExtensionPrincipalClass`; rarely needed                         |
 
-### `assets_dir` (optional)
+### `[build] assets_dir`
 
-A key of the app or `[[target]]` (like `[dmg]`, not nested under `[build]`) pointing at a `.xcassets` directory to compile with `xcrun actool`. In the single-target form, a flat key must appear before any `[table]` header.
+A `[build]` key pointing at a `.xcassets` directory to compile with `xcrun actool`.
 
 - **macOS:** compiles into `Contents/Resources/Assets.car`. Useful for image sets, color sets, and other asset-catalog content used from Swift via `NSImage(named:)`/`Color(...)`. It does not contain the app icon, which is provided by `[build.icon]`.
 - **iOS:** compiles into the bundle as the full catalog and takes precedence over `[build.icon]`. `ios.app_icon_name` selects the icon set inside it.
 
 ```toml
+[build]
 assets_dir = "Sources/App/Assets.xcassets"
 ```
 
 strudel reads `actool`'s `--minimum-deployment-target` from `Package.swift`'s `platforms: [.macOS(.vXX)]` entry (via `swift package dump-package`). If the manifest declares no macOS platform minimum, it falls back to `14.0`.
 
-### `provisioning_profile` (optional)
+### `[provisioning]` (optional)
 
-A key of the app or `[[target]]` (like `[dmg]`, not nested under `[build]`) naming a provisioning profile to embed. It is a path, or `"auto"` to have strudel manage the profile. Some entitlements need one. In the single-target form, a flat key must appear before any `[table]` header. See [macOS provisioning profiles](#macos-provisioning-profiles) and [iOS device builds](#ios-device-builds).
+Settings that talk to the developer account, for the app's bundle ID.
+
+| Key            | Type     | Default               | Description                                                                                                                                                                                                           |
+| -------------- | -------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profile`      | string   | *(none)*              | Provisioning profile to embed: a path, or `"auto"` to have strudel manage it. Some entitlements need one. See [macOS provisioning profiles](#macos-provisioning-profiles) and [iOS device builds](#ios-device-builds) |
+| `capabilities` | string[] | *(none)*              | Capability names to enable on the bundle ID. See [Capabilities](#capabilities)                                                                                                                                        |
+| `containers`   | string[] | *(none)*              | iCloud container identifiers to link to the bundle ID. See [iCloud containers](#icloud-containers)                                                                                                                    |
+| `backend`      | string   | `"app_store_connect"` | iOS only. `"app_store_connect"` (paid account, 1-year profiles) or `"free"` (any Apple ID, 7-day profiles). A macOS target that sets it is an error                                                                   |
 
 ```toml
-provisioning_profile = "auto"
-```
-
-### `capabilities` (optional)
-
-A key of the app or `[[target]]` (like `[dmg]`, not nested under `[build]`) listing capability names to enable on the bundle ID. In the single-target form, a flat key must appear before any `[table]` header, or TOML reads it as part of that table. See [Capabilities](#capabilities).
-
-```toml
+[provisioning]
+profile      = "auto"
 capabilities = ["Push Notifications", "App Groups"]
+containers   = ["iCloud.com.example.app"]
 ```
+
+In a multi-target config, set these inside each `[[target]]` as `provisioning.profile` and so on. A top-level `[provisioning]` supplies `backend` and `containers` defaults for every target. `profile` and `capabilities` are specific to one bundle ID, so the top-level table rejects them.
 
 ### `[dmg]` (optional)
 
@@ -624,12 +629,12 @@ Store your credentials here once and each project's `strudel.toml` stays free of
 
 ### Multiple targets
 
-A single `strudel.toml` can declare multiple build targets using `[[target]]` blocks instead of a top-level `[app]`. Each target is a product x platform pair with its own `[app]`, `[build]`, `[[extensions]]`, `[dmg]`, and optional `[ios]` settings. This is useful for shipping both a macOS and an iOS app from the same Swift package, or for monorepos with several executables that share signing and notarization credentials.
+A single `strudel.toml` can declare multiple build targets using `[[target]]` blocks instead of a top-level `[app]`. Each target is a product x platform pair with its own `[app]`, `[build]`, `[[extensions]]`, `[dmg]`, `[provisioning]`, and optional `[ios]` settings. This is useful for shipping both a macOS and an iOS app from the same Swift package, or for monorepos with several executables that share signing and notarization credentials.
 
 - `platform` is required on every `[[target]]`, either `macos` or `ios`.
 - `[apple]` is always shared (top-level only).
 - A top-level `[ios]` supplies defaults for iOS targets; a per-target `ios.*` field wins over the matching top-level field, field by field (not whole-section replacement).
-- A top-level `containers` list of iCloud container identifiers is inherited by every target. `containers` in a `[[target]]` replaces it, and `containers = []` opts out. See [iCloud containers](#icloud-containers).
+- A top-level `[provisioning]` supplies `backend` and `containers` for every target. `provisioning.backend` or `provisioning.containers` in a `[[target]]` replaces it, and `containers = []` opts out. `profile` and `capabilities` are per target only. `backend` applies to iOS targets only. See [iCloud containers](#icloud-containers).
 
 ```toml
 # Shared across all targets (top-level only):
@@ -642,6 +647,11 @@ api_key_path = "AuthKey_2X9R4HXF34.p8"
 # Optional top-level [ios] acts as a fallback for iOS targets.
 [ios]
 simulator = "iPhone 16"
+
+# Optional top-level [provisioning] supplies a default backend and containers.
+[provisioning]
+backend    = "app_store_connect"
+containers = ["iCloud.com.example.app"]
 
 [[target]]
 platform         = "macos"
@@ -695,7 +705,7 @@ Run [`strudel icon`](#icon) to render the configured icon to a PNG and preview i
 
 ### iOS device builds
 
-`strudel run --device` builds for a connected iOS device, then installs and launches it. strudel can auto-manage device registration and a development provisioning profile using one of two backends, selected by `[ios] provisioning` in `strudel.toml`:
+`strudel run --device` builds for a connected iOS device, then installs and launches it. strudel can auto-manage device registration and a development provisioning profile using one of two backends, selected by `[provisioning] backend` in `strudel.toml`:
 
 - `"app_store_connect"`: a paid Apple Developer account, used through the App Store Connect API with the same credentials as notarization (see [Notarization auth](#notarization-auth)). Produces 1-year profiles.
 - `"free"`: any Apple ID, no paid account. Run `strudel login` once to sign in, then use the same device workflow below. Produces 7-day profiles, with a limit of 3 devices and 10 App IDs per team. Run `strudel help ios-free-provisioning` for the full walkthrough.
@@ -703,7 +713,7 @@ Run [`strudel icon`](#icon) to render the configured icon to a PNG and preview i
 Both backends share the device and profile workflow below; the free path just adds the one-time `strudel login`. `strudel status` shows the current session and per-target provisioning state.
 
 > [!IMPORTANT]
-> **Admin vs Developer API keys.** Registering devices and creating bundle IDs and provisioning profiles modifies your App Store Connect account, so it requires an API key with the **Admin** role. A lower-privilege **Developer** key is enough for notarization (`strudel release`) but will fail with an "insufficient permissions" error on `strudel devices add`, `strudel run --device`, or `strudel profile fetch`. Either issue an Admin key for these flows, or register the device and create the profile manually in the [Developer portal](https://developer.apple.com/account/resources/) and point `provisioning_profile` at it.
+> **Admin vs Developer API keys.** Registering devices and creating bundle IDs and provisioning profiles modifies your App Store Connect account, so it requires an API key with the **Admin** role. A lower-privilege **Developer** key is enough for notarization (`strudel release`) but will fail with an "insufficient permissions" error on `strudel devices add`, `strudel run --device`, or `strudel profile fetch`. Either issue an Admin key for these flows, or register the device and create the profile manually in the [Developer portal](https://developer.apple.com/account/resources/) and point `[provisioning] profile` at it.
 
 ```sh
 # One-time: register connected device(s) on the portal and track them locally
@@ -726,7 +736,7 @@ strudel profile fetch --force          # recreate the profile even if current
 strudel profile fetch --out profiles   # also copy the profile into ./profiles
 ```
 
-To opt out of auto-management and supply your own profile, set `provisioning_profile` on the target; strudel then uses that file as-is and checks it locally. See [Capabilities](#capabilities) for the checks and `strudel help ios-device` for the full workflow.
+To opt out of auto-management and supply your own profile, set `[provisioning] profile` on the target; strudel then uses that file as-is and checks it locally. See [Capabilities](#capabilities) for the checks and `strudel help ios-device` for the full workflow.
 
 ### iOS extensions
 
@@ -763,7 +773,7 @@ For an AutoFill credential provider, `autofill/entitlements.json` enables the ca
 
 The principal class subclasses `ASCredentialProviderViewController`.
 
-Each extension has its own bundle ID, so it gets its own provisioning profile, fetched by the same backend as the host (`[ios] provisioning`) and cached at `.strudel/<extension bundle_id>.mobileprovision`. `strudel profile fetch` fetches the host and extension profiles. To pin an extension's profile, set `provisioning_profile` to a path in its `[[extensions]]` entry. Every extension counts toward the 10 App ID limit of free provisioning.
+Each extension has its own bundle ID, so it gets its own provisioning profile, fetched by the same backend as the host (`[provisioning] backend`) and cached at `.strudel/<extension bundle_id>.mobileprovision`. `strudel profile fetch` fetches the host and extension profiles. To pin an extension's profile, set `provisioning_profile` to a path in its `[[extensions]]` entry. Every extension counts toward the 10 App ID limit of free provisioning.
 
 strudel signs the embedded libraries, then each extension with its own profile's entitlements, then the host app. Simulator builds are signed ad-hoc, extensions first.
 
@@ -773,11 +783,10 @@ After the first install, enable the provider in Settings > General > AutoFill & 
 
 Some entitlements need the matching capability enabled on the bundle ID in the Apple Developer portal. strudel enables capabilities through the App Store Connect API, which needs an **Admin**-role key.
 
-strudel enables a capability if its entitlement key is in the entitlements file: `build.entitlements_json_path`, or the file of an `[[extensions]]` entry, which is checked against its own bundle ID. To enable one that has no entitlement key, list its name. Names are case-insensitive, and an unknown name fails when the config loads.
-
-In the single-target form, use a top-level key. It must appear before any `[table]` header:
+strudel enables a capability if its entitlement key is in the entitlements file: `build.entitlements_json_path`, or the file of an `[[extensions]]` entry, which is checked against its own bundle ID. To enable one that has no entitlement key, list its name in `[provisioning]`. Names are case-insensitive, and an unknown name fails when the config loads.
 
 ```toml
+[provisioning]
 capabilities = ["Push Notifications", "App Groups"]
 ```
 
@@ -786,7 +795,7 @@ With multiple targets, set `capabilities` in each `[[target]]`, on macOS and iOS
 ```toml
 [[target]]
 platform     = "ios"
-capabilities = ["Push Notifications", "HealthKit"]
+provisioning.capabilities = ["Push Notifications", "HealthKit"]
 ```
 
 `strudel help entitlements` lists every supported capability and its entitlement key. A capability that is not listed, such as DriverKit or Matter, must be enabled by hand in the [portal](https://developer.apple.com/account/resources/identifiers/list). App Groups, iCloud, Apple Pay, and Wallet also need identifiers assigned in the portal, and strudel lists those steps before it asks for confirmation.
@@ -796,17 +805,18 @@ capabilities = ["Push Notifications", "HealthKit"]
 - **iOS** (`app_store_connect` backend): capabilities are enabled during profile fetch, after the bundle ID is found or created. strudel prints each change and does not ask first.
 - **macOS**: strudel plans capabilities and profiles together. It lists every change for each bundle ID and asks once before it calls App Store Connect. A build whose managed profiles are all current and grant the required entitlements makes no calls. `strudel profile fetch` runs the same step as `strudel build`.
 
-On macOS, a profile is embedded only if `provisioning_profile` is set. A bundle ID with a capability that may need a profile and no `provisioning_profile` gets a warning. Set it to a profile path, or to `"auto"` to let strudel manage the profile.
+On macOS, a profile is embedded only if `[provisioning] profile` is set. A bundle ID with a capability that may need a profile and no `profile` gets a warning. Set it to a profile path, or to `"auto"` to let strudel manage the profile.
 
 #### iCloud containers
 
-List container identifiers in `containers`, then link them to the bundle ID with `strudel icloud-containers link`. Identifiers must start with `iCloud.`.
+List container identifiers in `[provisioning] containers`, then link them to the bundle ID with `strudel icloud-containers link`. Identifiers must start with `iCloud.`.
 
 ```toml
+[provisioning]
 containers = ["iCloud.com.example.app"]
 ```
 
-The top-level `containers` key applies to every target. `containers` in a `[[target]]` replaces it, and `containers = []` opts out.
+A top-level `[provisioning] containers` applies to every target. `provisioning.containers` in a `[[target]]` replaces it, and `containers = []` opts out.
 
 Builds never create or link containers. Manage containers with:
 
@@ -828,7 +838,7 @@ Without `--team`, the commands use `team_id` from the `[apple]` section of `stru
 
 #### Pinned profiles
 
-If `provisioning_profile` is a path, strudel makes no App Store Connect calls for that bundle ID. It checks the file locally on both platforms.
+If `[provisioning] profile` is a path, strudel makes no App Store Connect calls for that bundle ID. It checks the file locally on both platforms.
 
 These checks fail the build:
 
@@ -846,7 +856,7 @@ These checks print a warning:
 
 #### Warnings
 
-If strudel cannot rely on a check, it prints a warning and the build continues. This applies to an ad-hoc build, missing API credentials, CI, a declined prompt, and a capability that App Store Connect rejects for a macOS bundle ID. Signing may then fail, or the app may misbehave at runtime. An explicit `provisioning_profile = "auto"` still fails on error.
+If strudel cannot rely on a check, it prints a warning and the build continues. This applies to an ad-hoc build, missing API credentials, CI, a declined prompt, and a capability that App Store Connect rejects for a macOS bundle ID. Signing may then fail, or the app may misbehave at runtime. An explicit `profile = "auto"` still fails on error.
 
 `strudel help entitlements` marks entries that are not verified. `?` means strudel has not verified whether macOS checks the capability against a profile. `†` means the capability is believed to need no profile on macOS. strudel has not verified which capabilities App Store Connect accepts for a macOS bundle ID.
 
@@ -854,7 +864,7 @@ If strudel cannot rely on a check, it prints a warning and the build continues. 
 
 `strudel release` signs the bundle with a certificate and notarizes it with Apple. An **App Store Connect API key** is required for notarization.
 
-Every value below is configurable as a `[apple]` key in `strudel.toml`, as an env var, or in the [global config](#global-config); see the [`[apple]` table](#apple-optional) for the full list and resolution order. The only exceptions are the CI secrets, which are environment-only.
+Each value below is configurable as a `[apple]` key in `strudel.toml`, as an env var, or in the [global config](#global-config); see the [`[apple]` table](#apple-optional) for the full list and resolution order. The only exceptions are the CI secrets, which are environment-only.
 
 #### Signing
 
@@ -864,30 +874,32 @@ After downloading and installing the certificate into the keychain on your machi
 
 Then set `identity` (and optionally `team_id`) in `strudel.toml` under `[apple]`, or pass them via `APPLE_SIGNING_IDENTITY` / `APPLE_TEAM_ID`.
 
-`identity` and the embedded provisioning profile must agree: when a `provisioning_profile` is configured, strudel checks that `identity`'s certificate is actually listed in the profile's `DeveloperCertificates` and fails the build otherwise. A mismatch here still passes `codesign --verify`, but the OS refuses to launch or install the result (Gatekeeper/launchd/springboard rejection), so this is caught at sign time instead.
+`identity` and the embedded provisioning profile must agree: when a `[provisioning] profile` is configured, strudel checks that `identity`'s certificate is actually listed in the profile's `DeveloperCertificates` and fails the build otherwise. A mismatch here still passes `codesign --verify`, but the OS refuses to launch or install the result (Gatekeeper/launchd/springboard rejection), so this is caught at sign time instead.
 
 When a bundle embeds a provisioning profile, strudel copies `com.apple.application-identifier` and `com.apple.developer.team-identifier` from that profile into the entitlements it signs the bundle with, for the app and for each `[[extensions]]` bundle, as Xcode does. It leaves either key alone if your `entitlements_json_path` already sets it. Bundles without a profile and ad-hoc builds get neither key: they are restricted entitlements, and launchd refuses to start an app that carries them without a profile granting them.
 
 #### macOS provisioning profiles
 
-Most Developer ID apps need no provisioning profile. A few capabilities, such as App Groups and Network Extensions, are checked against an embedded profile even outside the Mac App Store. For these, set `provisioning_profile = "auto"` on the app (or `[[target]]`) or on an `[[extensions]]` entry:
+Most Developer ID apps need no provisioning profile. A few capabilities, such as App Groups and Network Extensions, are checked against an embedded profile even outside the Mac App Store. For these, set `profile = "auto"` in `[provisioning]` (or in a `[[target]]`'s `provisioning` table), or `provisioning_profile = "auto"` on an `[[extensions]]` entry:
 
 ```toml
-provisioning_profile = "auto"
+[provisioning]
+profile = "auto"
 ```
 
 On the next `strudel build`, `run`, or `release`, strudel creates a Developer ID provisioning profile for that bundle ID through the App Store Connect API, after asking for confirmation, and caches it at `.strudel/<bundle_id>.provisionprofile`. Later builds reuse the cached profile while it is current and refetch it if it has expired or does not authorize the signing identity. `"auto"` needs a Developer ID signing identity and an **Admin**-role API key.
 
 `strudel profile` shows the state of each profile, and `strudel profile fetch` creates or refreshes them without building. `strudel status` also reports per-target provisioning state.
 
-`"auto"` requires an interactive terminal, so it fails in CI. Fetch the profiles locally, commit them, and point `provisioning_profile` at the copied files:
+`"auto"` requires an interactive terminal, so it fails in CI. Fetch the profiles locally, commit them, and point `profile` at the copied files:
 
 ```sh
 strudel profile fetch --out profiles
 ```
 
 ```toml
-provisioning_profile = "profiles/com.example.app.provisionprofile"
+[provisioning]
+profile = "profiles/com.example.app.provisionprofile"
 ```
 
 #### Signing in CI
@@ -915,7 +927,7 @@ In CI the system keychain is not available, so set the `APPLE_CERTIFICATE` and `
 
 #### Notarization auth
 
-Notarization uses the App Store Connect API key: `api_key`, `api_key_path`, and (for team accounts) `api_issuer`. A **Developer**-role key is enough for notarization alone. If you also use strudel's iOS auto-provisioning (`[ios] provisioning = "app_store_connect"`) or macOS `provisioning_profile = "auto"`, you need an **Admin**-role key instead, see [iOS device builds](#ios-device-builds) and [macOS provisioning profiles](#macos-provisioning-profiles).
+Notarization uses the App Store Connect API key: `api_key`, `api_key_path`, and (for team accounts) `api_issuer`. A **Developer**-role key is enough for notarization alone. If you also use strudel's iOS auto-provisioning (`[provisioning] backend = "app_store_connect"`) or macOS `[provisioning] profile = "auto"`, you need an **Admin**-role key instead, see [iOS device builds](#ios-device-builds) and [macOS provisioning profiles](#macos-provisioning-profiles).
 
 ```sh
 export APPLE_SIGNING_IDENTITY="Developer ID Application: Your Name (XXXXXXXXXX)"
@@ -1190,7 +1202,8 @@ The Swift target setup is the same as for [App Extensions](#app-extensions): a s
 #### Config
 
 ```toml
-provisioning_profile = "auto"
+[provisioning]
+profile = "auto"
 
 [build]
 entitlements_json_path = "entitlements.json"   # needs com.apple.developer.system-extension.install
@@ -1216,7 +1229,7 @@ provisioning_profile   = "auto"
 - The host app needs `com.apple.developer.system-extension.install`.
 - A Network Extension needs `com.apple.developer.networking.networkextension`; an Endpoint Security client needs `com.apple.developer.endpoint-security.client`.
 
-These are checked against an embedded provisioning profile, so set `provisioning_profile` on both the host and the extension; see [macOS provisioning profiles](#macos-provisioning-profiles). A Developer ID profile grants the `-systemextension` form of Network Extension provider values (e.g. `"app-proxy-provider-systemextension"`), not the plain form. If launch fails with `AppleMobileFileIntegrityError -413 "No matching profile found"`, decode the profile with `security cms -D -i .strudel/<bundle_id>.provisionprofile` and use exactly the values it lists.
+These are checked against an embedded provisioning profile, so set `profile` in `[provisioning]` and `provisioning_profile` on the extension; see [macOS provisioning profiles](#macos-provisioning-profiles). A Developer ID profile grants the `-systemextension` form of Network Extension provider values (e.g. `"app-proxy-provider-systemextension"`), not the plain form. If launch fails with `AppleMobileFileIntegrityError -413 "No matching profile found"`, decode the profile with `security cms -D -i .strudel/<bundle_id>.provisionprofile` and use exactly the values it lists.
 
 #### Network Extension `Info.plist` keys
 

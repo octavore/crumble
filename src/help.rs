@@ -145,7 +145,7 @@ fn print_targets() {
 
         A single `strudel.toml` can declare multiple build targets using `[[target]]`
         blocks. Each target is a product x platform pair with its own [app], [build],
-        [[extensions]], [dmg], and optional [ios] settings.
+        [[extensions]], [dmg], [provisioning], and optional [ios] settings.
 
         ## When to use [[target]]
 
@@ -166,6 +166,12 @@ fn print_targets() {
         # A per-target ios.* field wins over the matching top-level field.
         [ios]
         simulator = "iPhone 16"
+
+        # Optional top-level [provisioning] supplies a default backend and
+        # containers. A per-target provisioning.* field wins over it.
+        [provisioning]
+        backend    = "app_store_connect"
+        containers = ["iCloud.com.example.app"]
 
         [[target]]
         platform = "macos"
@@ -198,9 +204,11 @@ fn print_targets() {
         - `[apple]` is always shared (top-level only).
         - `[ios]` at the top level supplies defaults for iOS targets; a per-target
           `ios.*` field wins over the matching top-level field, field by field.
-        - A top-level `containers` key is inherited by all targets. You can override this
-          with a per-target `containers` entry, with `[]` clearing the containers for that
-          target. See `strudel help entitlements`.
+        - `[provisioning]` at the top level supplies `backend` and `containers` for all
+          targets. A per-target `provisioning.backend` or `provisioning.containers` wins,
+          with `[]` clearing the containers for that target. `profile` and
+          `capabilities` are per-target only. `backend` applies to iOS targets only.
+          See `strudel help entitlements`.
 
         ## Selecting targets at runtime
 
@@ -282,6 +290,7 @@ fn print_config() {
 
         resources_dir         = "Resources"               # all files here copied into Contents/Resources/
         resources              = ["Assets/logo.png"]       # individual files/folders to copy into Contents/Resources/
+        assets_dir             = "Sources/App/Assets.xcassets"  # xcassets catalog; see below
         </>
         Both resolve relative to the config file's directory unless absolute, same as
         any other path. If the resolved location does not exist, strudel falls back to
@@ -297,38 +306,28 @@ fn print_config() {
         dest_dir = "Contents/MacOS"
         sign     = true
         </>
-        ## assets_dir optional; key of the app or [[target]] (like [dmg]), not under [build]
+        ## build.assets_dir
         # xcassets catalog compiled via actool. On macOS it compiles into
         # Contents/Resources/Assets.car and does not contain the app icon. The macOS
         # deployment target is read from Package.swift's platforms entry; defaults
         # to 14.0 if none. On iOS it is the full catalog and takes precedence over
-        # [build.icon]. In the single-target form, a flat key must appear before any
-        # [table] header.
+        # [build.icon].
+
+        ## [provisioning] optional
+        # Settings that talk to the developer account, for the app's bundle ID. Set
+        # inside each [[target]] as provisioning.*, or as a [provisioning] table in
+        # the single-target form. A top-level [provisioning] in a multi-target config
+        # supplies `backend` and `containers` defaults. See
+        # <blue>strudel help entitlements</>.
         <magenta>
-        assets_dir = "Sources/App/Assets.xcassets"
+        [provisioning]
+        profile      = "MyApp.provisionprofile"  # a path, or "auto" to have strudel manage it via API
+        capabilities = ["Push Notifications", "App Groups"]  # enabled on the bundle ID via API
+        containers   = ["iCloud.com.example.app"]  # linked with `strudel icloud-containers link`
+        backend      = "app_store_connect"  # iOS only; or "free"
         </>
-        ## provisioning_profile optional; key of the app or [[target]] (like [dmg]), not under [build]
-        # Provisioning profile to embed: a path, or "auto" to have strudel manage it via API.
-        # Required for some entitlements. In the single-target form, a flat key must
-        # appear before any [table] header. See <blue>strudel help entitlements</>.
-        <magenta>
-        provisioning_profile = "MyApp.provisionprofile"
-        </>
-        ## capabilities optional; key of the app or [[target]] (like [dmg]), not under [build]
-        # Capability display names to enable on the bundle ID through the App Store
-        # Connect API. In the single-target form, a flat key must appear before any
-        # [table] header.
-        # See <blue>strudel help entitlements</>.
-        <magenta>
-        capabilities = ["Push Notifications", "App Groups"]
-        </>
-        ## containers optional; top-level key, inherited by every target
-        # iCloud container identifiers to link to the bundle ID with `strudel
-        # icloud-containers link`. Builds never create or link containers, they must be
-        # managed explicitly. See <blue>strudel help entitlements</>.
-        <magenta>
-        containers = ["iCloud.com.example.app"]
-        </>
+        # `profile` is required for some entitlements. Builds never create or link
+        # containers, they must be managed explicitly.
         ## [build.icon] optional; no icon if unset
         # Either a png or icns file copied in unmodified (set icon.path), or
         # generate an icon from a png or svg at build time (icon.src). For iOS
@@ -385,13 +384,12 @@ fn print_config() {
         device            = "My iPhone"  # name or UDID; auto-detected if unset
         deployment_target = "18.0"       # iOS deployment target
         device_family     = ["iphone"]   # default; add "ipad" for a universal app
-        app_icon_name     = "AppIcon"    # icon set name inside the target's assets_dir
-
-        # Provisioning backend, used for device builds. Choose one:
-        #   "app_store_connect"  paid account + App Store Connect API key; 1-year profiles (default)
-        #   "free"               any Apple ID, no paid account; 7-day profiles, max 3 devices
-        provisioning = "app_store_connect"  # or "free"
+        app_icon_name     = "AppIcon"    # icon set name inside the target's build.assets_dir
         </>
+        The provisioning backend for device builds is `[provisioning] backend`. Choose one:
+          "app_store_connect"  paid account + App Store Connect API key; 1-year profiles (default)
+          "free"               any Apple ID, no paid account; 7-day profiles, max 3 devices
+
         See <blue>strudel help ios-device</> and <blue>strudel help ios-free-provisioning</>.
 
         ## [dmg] optional overrides for macOS DMG window layout
@@ -528,7 +526,7 @@ fn print_notarize() {
 
         A "Developer" role key is enough for macOS app notarization, whether locally or in CI.
         If you also use strudel's iOS auto-provisioning (<magenta>"app_store_connect"</>) or
-        macOS <magenta>provisioning_profile = "auto"</>, use an "Admin" role key instead.
+        macOS <magenta>[provisioning] profile = "auto"</>, use an "Admin" role key instead.
         Device registration and profile management via the App Store Connect API
         require additional permissions.
 
@@ -619,7 +617,8 @@ fn print_entitlements() {
         Some entitlements require a provisioning profile (e.g. push notifications, iCloud,
         HealthKit). To embed one:
 
-          provisioning_profile = "MyApp.provisionprofile"
+          [provisioning]
+          profile = "MyApp.provisionprofile"
 
         The profile is copied into Contents/embedded.provisionprofile inside the bundle.
 
@@ -632,7 +631,8 @@ fn print_entitlements() {
         and Network Extensions, are checked against an embedded profile even outside the
         Mac App Store. strudel can create and refresh a Developer ID profile for these:
         <magenta>
-          provisioning_profile = "auto"
+          [provisioning]
+          profile = "auto"
 
           [[extensions]]
           provisioning_profile = "auto"   # per extension, for its own bundle ID
@@ -654,9 +654,10 @@ fn print_entitlements() {
           <blue>strudel profile fetch --out profiles</> also copy profiles into ./profiles
 
         "auto" fails in CI. Run <blue>strudel profile fetch --out profiles</> locally, commit the
-        copied files, and point provisioning_profile at them:
+        copied files, and point `profile` at them:
         <magenta>
-          provisioning_profile = "profiles/com.example.app.provisionprofile"
+          [provisioning]
+          profile = "profiles/com.example.app.provisionprofile"
         </>
         ## Capabilities
 
@@ -665,19 +666,18 @@ fn print_entitlements() {
         API. This needs an Admin role API key.
 
         strudel enables a capability if its entitlement key is in the entitlements file.
-        To enable one that has no entitlement key, list its name. In the single-target
-        form, use a top-level key. A flat key must appear before any [table] header, or
-        TOML reads it as part of that table:
+        To enable one that has no entitlement key, list its name in `[provisioning]`:
         <magenta>
+          [provisioning]
           capabilities = ["Push Notifications", "App Groups"]
-          provisioning_profile = "auto"
+          profile      = "auto"
         </>
-        With multiple targets, set `capabilities` in each [[target]], on macOS and iOS
-        alike. There is no top-level default:
+        With multiple targets, set `capabilities` in each target's provisioning table, on
+        macOS and iOS alike. There is no top-level default:
         <magenta>
           [[target]]
           platform     = "ios"
-          capabilities = ["Push Notifications", "HealthKit"]
+          provisioning.capabilities = ["Push Notifications", "HealthKit"]
         </>
         Names are case-insensitive. An unknown name fails when the config is loaded.
 
@@ -689,8 +689,8 @@ fn print_entitlements() {
         managed profiles are all current and grant the required entitlements makes no
         calls. <blue>strudel profile fetch</> runs the same step as <blue>strudel build</>.
 
-        On macOS, a profile is embedded only if `provisioning_profile` is set. A bundle ID
-        with a capability that may need a profile and no `provisioning_profile` gets a
+        On macOS, a profile is embedded only if `profile` is set. A bundle ID
+        with a capability that may need a profile and no `profile` gets a
         warning. Set it to a profile path, or to "auto" to let strudel manage the profile.
 
         Each `[[extensions]]` entry is checked against its own bundle ID and entitlements
@@ -702,15 +702,16 @@ fn print_entitlements() {
 
         ## iCloud containers
 
-        List iCloud container identifiers in `containers`, then link them to the
-        bundle ID with `strudel icloud-containers link`:
+        List iCloud container identifiers in `[provisioning] containers`, then link them
+        to the bundle ID with `strudel icloud-containers link`:
         <magenta>
+          [provisioning]
           containers = ["iCloud.com.example.app"]
         </>
         Identifiers must start with `iCloud.` and are checked when the config loads.
-        Top-level `containers` applies to every target. `containers` in a `[[target]]`
-        replaces it, and `containers = []` opts out. `capabilities` has no such
-        inheritance.
+        A top-level `[provisioning] containers` applies to every target. `containers` in a
+        target's provisioning table replaces it, and `containers = []` opts out.
+        `capabilities` has no such inheritance.
 
         Builds never create or link containers. Containers cannot be deleted, so they
         are explicitly created only with `create`. App IDs are linked only with `link`.
@@ -753,7 +754,7 @@ fn print_entitlements() {
         associating is not verified for macOS App IDs. Apple can change them without
         notice. If a build fails because a profile lacks the container, run `link`.
 
-        Pinned profiles: if `provisioning_profile` is a path, strudel makes no App Store
+        Pinned profiles: if `[provisioning] profile` is a path, strudel makes no App Store
         Connect calls for that bundle ID and checks the file instead. These checks fail
         the build:
           - the profile is expired or expires within 5 minutes
@@ -771,7 +772,7 @@ fn print_entitlements() {
         build continues. This applies to an ad-hoc build, missing API credentials, CI,
         a declined prompt, and a capability that App Store Connect rejects for a macOS
         bundle ID. Signing may then fail or the app may misbehave at runtime. An explicit
-        `provisioning_profile = "auto"` still fails on error.
+        `profile = "auto"` still fails on error.
 
         Supported capabilities (name, entitlement key):
         {}
@@ -809,9 +810,10 @@ fn print_entitlements() {
 
         To manage the profile manually instead, set:
         <magenta>
-          provisioning_profile = "path/to/MyApp.mobileprovision"
+          [provisioning]
+          profile = "path/to/MyApp.mobileprovision"
         </>
-        When provisioning_profile is set strudel uses that file as-is and does not overwrite
+        When `profile` is set strudel uses that file as-is and does not overwrite
         it. It checks the file locally, without network calls. An expired profile, or one for
         another bundle ID or team, fails the build. The Capabilities section above lists the
         other checks. See <blue>strudel help ios-device</> for the full workflow.
@@ -1032,8 +1034,8 @@ fn print_ios_device() {
 
         Set the backend in strudel.toml. The default is "app_store_connect":
         <magenta>
-          [ios]
-          provisioning = "app_store_connect"  # or "free"
+          [provisioning]
+          backend = "app_store_connect"  # or "free"
         </>
         For the free path, see: <blue>strudel help ios-free-provisioning</>
 
@@ -1089,7 +1091,8 @@ fn print_ios_device() {
         </>
         To opt out of auto-management and use your own profile, set in strudel.toml:
         <magenta>
-          provisioning_profile = "path/to/MyApp.mobileprovision"
+          [provisioning]
+          profile = "path/to/MyApp.mobileprovision"
         </>
         ## Credentials required (App Store Connect path only)
 
@@ -1106,7 +1109,7 @@ fn print_ios_device() {
         is fine for notarization but will fail with "insufficient permissions" on
         `strudel devices add`, `strudel run --device`, and `strudel profile fetch`. Either use
         an Admin key or register the device and create the profile manually and set
-        provisioning_profile.
+        `[provisioning] profile`.
 
         ## .strudel/devices.toml
 
@@ -1289,8 +1292,8 @@ fn print_global_config() {
         api_key_path = "/Users/you/.private_keys/AuthKey_2X9R4HXF34.p8"
         apple_id     = "you@example.com"
         </>
-        Only <magenta>[apple]</> is supported here. <magenta>[app]</>, <magenta>[build]</>, <magenta>[ios]</>, <magenta>[dmg]</>, and
-        <magenta>[[extensions]]</> are project-specific and belong only in strudel.toml.
+        Only <magenta>[apple]</> is supported here. <magenta>[app]</>, <magenta>[build]</>, <magenta>[ios]</>, <magenta>[dmg]</>,
+        <magenta>[provisioning]</>, and <magenta>[[extensions]]</> are project-specific and belong only in strudel.toml.
 
         ## Typical use
 
@@ -1358,9 +1361,9 @@ fn print_ci() {
 
         ## Provisioning profiles
 
-        <magenta>provisioning_profile = "auto"</> needs an interactive terminal and fails in CI.
+        <magenta>[provisioning] profile = "auto"</> needs an interactive terminal and fails in CI.
         Run <blue>strudel profile fetch --out profiles</> locally, commit the copied profiles,
-        and point each provisioning_profile at its file. See <blue>strudel help entitlements</>.
+        and point each `profile` at its file. See <blue>strudel help entitlements</>.
 
         ## Preparing APPLE_CERTIFICATE
 
@@ -1408,8 +1411,8 @@ fn print_ios_free_provisioning() {
 
         1. Enable the free backend in strudel.toml:
         <magenta>
-           [ios]
-           provisioning = "free"
+           [provisioning]
+           backend = "free"
 
            [apple]
            apple_id = "you@example.com"   # optional; pre-fills login prompt

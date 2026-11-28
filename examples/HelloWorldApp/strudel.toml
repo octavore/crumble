@@ -3,16 +3,19 @@
 # This example shows a flat, single-target strudel.toml, which always builds for macOS.
 # For iOS or a macOS + iOS apps, see examples/MultiTargetApp/strudel.toml.
 
-# Provisioning profile embedded as Contents/embedded.provisionprofile.
-# Required for certain entitlements (e.g. push notifications, iCloud).
-# A top-level key must appear before any [table] header.
-# provisioning_profile   = "MyApp.provisionprofile"
-
 [app]
 name         = "HelloWorld"
 bundle_id    = "com.example.helloworld"
 version      = "0.1.0"
 build_number = "1"
+
+# Provisioning profile embedded as Contents/embedded.provisionprofile.
+# Required for certain entitlements (e.g. push notifications, iCloud).
+# Also holds capabilities and iCloud containers for the bundle ID.
+# [provisioning]
+# profile      = "MyApp.provisionprofile"   # a path, or "auto"
+# capabilities = ["Push Notifications"]
+# containers   = ["iCloud.com.example.helloworld"]
 
 # Paths are relative to this file's directory unless absolute.
 # Uncomment and edit to override.
