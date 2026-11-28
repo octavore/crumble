@@ -31,7 +31,7 @@ fn add_capability_to_doc(
     capability: &str,
 ) -> Result<()> {
     if !doc.contains_key("target") {
-        return add_to_list(doc.as_table_mut(), "capabilities", capability);
+        return add_to_provisioning(doc.as_table_mut(), capability);
     }
 
     let targets = doc
@@ -47,7 +47,18 @@ fn add_capability_to_doc(
             platform.as_str()
         );
     };
-    add_to_list(target, "capabilities", capability)
+    add_to_provisioning(target, capability)
+}
+
+/// Add `capability` to `provisioning.capabilities` in `table`. A missing
+/// `provisioning` table is created.
+fn add_to_provisioning(table: &mut dyn TableLike, capability: &str) -> Result<()> {
+    let provisioning = table
+        .entry("provisioning")
+        .or_insert(Item::Table(Table::new()))
+        .as_table_like_mut()
+        .context("`provisioning` is not a table")?;
+    add_to_list(provisioning, "capabilities", capability)
 }
 
 fn is_target(target: &Table, platform: Platform, app_name: &str) -> bool {
@@ -91,17 +102,21 @@ mod tests {
     }
 
     #[test]
-    fn single_target_gets_a_top_level_list() {
+    fn single_target_gets_a_provisioning_list() {
         let text = "# Config\n[app]\nname = \"App\"\n";
         let got = edit(text, Platform::Macos, "App").unwrap();
         let doc: DocumentMut = got.parse().unwrap();
-        assert_eq!(doc["capabilities"][0].as_str(), Some("iCloud"));
+        assert_eq!(
+            doc["provisioning"]["capabilities"][0].as_str(),
+            Some("iCloud")
+        );
         assert!(got.contains("# Config\n[app]"), "{got}");
     }
 
     #[test]
     fn existing_list_keeps_its_entries_and_comments() {
-        let text = "capabilities = [\"HealthKit\"] # needed\n[app]\nname = \"App\"\n";
+        let text =
+            "[app]\nname = \"App\"\n[provisioning]\ncapabilities = [\"HealthKit\"] # needed\n";
         let got = edit(text, Platform::Macos, "App").unwrap();
         assert!(
             got.contains("\"HealthKit\", \"iCloud\"") && got.contains("# needed"),
@@ -111,7 +126,7 @@ mod tests {
 
     #[test]
     fn present_capability_is_not_added_twice() {
-        let text = "capabilities = [\"icloud\"]\n[app]\nname = \"App\"\n";
+        let text = "[app]\nname = \"App\"\n[provisioning]\ncapabilities = [\"icloud\"]\n";
         let got = edit(text, Platform::Macos, "App").unwrap();
         assert_eq!(got, text);
     }
@@ -132,9 +147,9 @@ name = \"Two\"
         let got = edit(text, Platform::Macos, "Two").unwrap();
         let doc: DocumentMut = got.parse().unwrap();
         let targets = doc["target"].as_array_of_tables().unwrap();
-        assert!(targets.get(0).unwrap().get("capabilities").is_none());
+        assert!(targets.get(0).unwrap().get("provisioning").is_none());
         assert_eq!(
-            targets.get(1).unwrap()["capabilities"][0].as_str(),
+            targets.get(1).unwrap()["provisioning"]["capabilities"][0].as_str(),
             Some("iCloud")
         );
     }
@@ -149,7 +164,10 @@ name = \"App\"
 ";
         let got = edit(text, Platform::Ios, "App").unwrap();
         let doc: DocumentMut = got.parse().unwrap();
-        assert_eq!(doc["target"][0]["capabilities"][0].as_str(), Some("iCloud"));
+        assert_eq!(
+            doc["target"][0]["provisioning"]["capabilities"][0].as_str(),
+            Some("iCloud")
+        );
         assert!(doc["target"][0].get("ios").is_none());
     }
 

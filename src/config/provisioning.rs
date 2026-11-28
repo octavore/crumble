@@ -1,12 +1,78 @@
-//! The `provisioning_profile` config setting, shared by `[build]` and each
-//! `[[extensions]]` entry.
+//! The `[provisioning]` config section, and the profile setting it shares with
+//! each `[[extensions]]` entry.
 
 use std::path::{Path, PathBuf};
 
+use anyhow::{Result, bail};
 use serde::{Deserialize, Deserializer};
 
+use crate::config::build_target::IosProvisioningBackend;
 use crate::config::utils::resolve_to;
 use crate::paths::managed_profile_path;
+
+/// `[provisioning]` holds the settings that talk to the developer account:
+/// the profile to embed, the capabilities to enable, the iCloud containers to
+/// link, and the iOS provisioning backend.
+///
+/// A top-level `[provisioning]` in the multi-target form supplies defaults for
+/// `backend` and `containers`. A per-target value replaces the shared one.
+/// `profile` and `capabilities` are specific to one bundle ID, so they are
+/// rejected at the top level.
+#[derive(Debug, Default, Deserialize, Clone)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub struct ProvisioningSection {
+    /// Provisioning backend for an iOS target: `"free"` (Apple ID, 7-day
+    /// profiles) or `"app_store_connect"` (paid account, default). The
+    /// `"app_store_connect"` backend authenticates with the `[apple]` API key.
+    /// Rejected on a macOS target, which always uses App Store Connect.
+    pub backend: Option<IosProvisioningBackend>,
+
+    /// Profile to embed in the bundle: a path to an existing profile, or
+    /// `"auto"` to have strudel create and cache one for the bundle ID. On iOS
+    /// `"auto"` is a synonym for leaving this unset, since iOS already manages
+    /// its profile unless a path is pinned.
+    pub profile: Option<ProvisioningProfileSetting>,
+
+    /// Capability display names (e.g. `"Push Notifications"`, `"HealthKit"`)
+    /// to auto-enable on the bundle ID via the App Store Connect API, in
+    /// addition to any inferred from `build.entitlements_json_path`. Only
+    /// capabilities strudel knows the ASC `CapabilityType` for can be listed
+    /// here. See `strudel help entitlements` for the supported set.
+    pub capabilities: Option<Vec<String>>,
+
+    /// iCloud container identifiers (e.g. `"iCloud.com.example.app"`) to link
+    /// to the bundle ID. A per-target value replaces the shared one, and
+    /// `containers = []` opts out. Containers are created with `strudel
+    /// icloud-containers create` and linked with `strudel icloud-containers
+    /// link`, never during a build.
+    pub containers: Option<Vec<String>>,
+}
+
+impl ProvisioningSection {
+    /// Reject the keys that cannot be shared between targets.
+    pub fn ensure_shareable(&self) -> Result<()> {
+        if self.profile.is_some() || self.capabilities.is_some() {
+            bail!(
+                "top-level [provisioning] only supports `backend` and `containers`. Set \
+                 `profile` and `capabilities` in each target's [target.provisioning]."
+            );
+        }
+        Ok(())
+    }
+
+    /// Fill in `backend` and `containers` left unset here from the shared
+    /// section. Per-target fields take precedence.
+    pub fn merge(self, shared: Option<&ProvisioningSection>) -> ProvisioningSection {
+        let Some(shared) = shared else {
+            return self;
+        };
+        ProvisioningSection {
+            backend: self.backend.or_else(|| shared.backend.clone()),
+            containers: self.containers.or_else(|| shared.containers.clone()),
+            ..self
+        }
+    }
+}
 
 /// The literal value that opts a bundle ID into strudel-managed provisioning.
 const AUTO: &str = "auto";

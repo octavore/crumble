@@ -317,7 +317,7 @@ impl IosBuilder {
     }
 
     /// Devices registered on the portal for the current account, per
-    /// `[ios] provisioning`.
+    /// `[provisioning] backend`.
     pub fn portal_devices(&self) -> Result<Vec<PortalEntry>> {
         if matches!(self.ios.provisioning, IosProvisioningBackend::Free) {
             return provisioning::registered_devices(&self.cfg);
@@ -334,7 +334,7 @@ impl IosBuilder {
     }
 
     /// Register `(udid, name)` pairs on the portal (App Store Connect API or
-    /// Apple ID, per `[ios] provisioning`), tolerating devices already
+    /// Apple ID, per `[provisioning] backend`), tolerating devices already
     /// registered there.
     fn register_on_portal(&self, devices: &[(String, String)]) -> Result<()> {
         let ios_settings = &self.ios;

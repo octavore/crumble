@@ -35,7 +35,7 @@ enum ProfileAction {
         target: Option<String>,
 
         /// Also copy the fetched profile(s) into this directory, so they can
-        /// be committed and pointed at directly from `provisioning_profile`
+        /// be committed and pointed at directly from `[provisioning] profile`
         /// in environments (CI in particular) that can't run the interactive
         /// fetch. `.strudel` itself is always gitignored.
         #[arg(long)]

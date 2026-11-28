@@ -198,7 +198,7 @@ impl ProvisioningPlan {
 /// Why strudel manages a profile, for the confirmation prompt.
 fn opt_in_reason(managed_by: ManagedBy) -> Option<String> {
     match managed_by {
-        ManagedBy::Config => Some("`provisioning_profile = \"auto\"` is set".to_string()),
+        ManagedBy::Config => Some("`profile = \"auto\"` is set".to_string()),
         ManagedBy::Requested => None,
     }
 }
@@ -378,9 +378,7 @@ mod tests {
         assert!(text.contains("group.x"), "{text}");
         assert!(text.contains("entitlements.json"), "{text}");
         assert!(
-            text.contains(
-                "The profile is managed because `provisioning_profile = \"auto\"` is set."
-            ),
+            text.contains("The profile is managed because `profile = \"auto\"` is set."),
             "{text}"
         );
     }
@@ -444,7 +442,7 @@ mod tests {
                   - Create a Mac development provisioning profile (MAC_APP_DEVELOPMENT) and cache it locally.
                     Devices, from .strudel/devices.toml: AAA-111.
                     The signing identity decides the type. A name starting with \"Apple Development\" or \"Mac Developer\" uses MAC_APP_DEVELOPMENT.
-                  The profile is managed because `provisioning_profile = \"auto\"` is set.
+                  The profile is managed because `profile = \"auto\"` is set.
                   Required capabilities, from the entitlements file entitlements.json: App Groups.
                 Note: strudel has not verified whether App Groups requires a profile on macOS."
             }
@@ -487,9 +485,6 @@ mod tests {
         );
         let text = plain(&plan);
         assert!(text.contains("The current profile lacks"), "{text}");
-        assert!(
-            text.contains("`provisioning_profile = \"auto\"` is set"),
-            "{text}"
-        );
+        assert!(text.contains("`profile = \"auto\"` is set"), "{text}");
     }
 }

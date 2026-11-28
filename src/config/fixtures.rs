@@ -56,7 +56,7 @@ pub const MULTI: &str = indoc::indoc! {r#"
   app.bundle_id = "com.example.myapp"
   app.version = "1.2.3"
   app.build_number = "42"
-  ios.provisioning = "app_store_connect"
+  provisioning.backend = "app_store_connect"
 "#};
 
 /// A minimal, credential-free [`ResolvedConfig`] for tests to clone and

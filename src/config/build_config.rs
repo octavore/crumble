@@ -13,7 +13,7 @@ use crate::config::build_target::{
 };
 use crate::config::extension::ExtensionSection;
 use crate::config::global::GlobalConfig;
-use crate::config::provisioning::ProvisioningProfileSetting;
+use crate::config::provisioning::ProvisioningSection;
 use crate::config::resolved::{
     ResolvedCopy, ResolvedDmg, ResolvedIosSection, ResolvedMacOsSection, ResolvedProject, Sourced,
     ValueSource,
@@ -40,6 +40,7 @@ impl<'de> Deserialize<'de> for BuildConfig {
         let value = toml::Value::deserialize(deserializer)?;
         let is_multi = value.as_table().is_some_and(|t| t.contains_key("target"));
         if is_multi {
+            reject_unknown_target_keys(&value).map_err(de::Error::custom)?;
             MultiBuildConfig::deserialize(value)
                 .map(BuildConfig::Multi)
                 .map_err(de::Error::custom)
@@ -49,6 +50,41 @@ impl<'de> Deserialize<'de> for BuildConfig {
                 .map_err(de::Error::custom)
         }
     }
+}
+
+/// Keys a `[[target]]` entry accepts.
+const TARGET_KEYS: &[&str] = &[
+    "platform",
+    "app",
+    "build",
+    "extensions",
+    "provisioning",
+    "dmg",
+    "ios",
+];
+
+/// Reject a `[[target]]` key that is not in `TARGET_KEYS`. `BuildTarget`
+/// flattens its platform enum, which serde cannot combine with
+/// `deny_unknown_fields`, so a misplaced key such as a pre-`[provisioning]`
+/// `capabilities` would be dropped silently.
+fn reject_unknown_target_keys(value: &toml::Value) -> Result<()> {
+    let targets = value
+        .get("target")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten();
+    for target in targets {
+        let Some(table) = target.as_table() else {
+            continue;
+        };
+        if let Some(key) = table.keys().find(|k| !TARGET_KEYS.contains(&k.as_str())) {
+            bail!(
+                "unknown field `{key}` in `[[target]]`, expected one of {}",
+                TARGET_KEYS.join(", ")
+            );
+        }
+    }
+    Ok(())
 }
 
 /// Flat, single-target form; only macOS. Use `[[target]]` for iOS or for
@@ -66,21 +102,10 @@ pub struct SingleBuildConfig {
 
     pub dmg: Option<DmgSection>,
 
-    /// Path to a `.xcassets` directory to compile into
-    /// `Contents/Resources/Assets.car` with `xcrun actool`.
-    pub assets_dir: Option<PathBuf>,
-
-    /// Provisioning profile to embed: a path, or `"auto"` to have strudel
-    /// manage it. See `strudel help entitlements`.
-    pub provisioning_profile: Option<ProvisioningProfileSetting>,
-
-    /// Capability display names to auto-enable on the bundle ID via the App
-    /// Store Connect API. See `strudel help entitlements`.
-    pub capabilities: Option<Vec<String>>,
-
-    /// iCloud container identifiers to link to the bundle ID. See
+    /// Profile, capabilities, and containers for the bundle ID. See
     /// `strudel help entitlements`.
-    pub containers: Option<Vec<String>>,
+    #[serde(default)]
+    pub provisioning: ProvisioningSection,
 
     #[serde(default)]
     pub apple: AppleSection,
@@ -92,9 +117,9 @@ pub struct SingleBuildConfig {
 pub struct MultiBuildConfig {
     pub target: Vec<BuildTarget>,
 
-    /// iCloud container identifiers inherited by every target that does not
-    /// set its own `containers`. Must appear before any `[table]` header.
-    pub containers: Option<Vec<String>>,
+    /// Shared `backend` and `containers` inherited by targets that don't set
+    /// their own. Per-target fields take precedence over this.
+    pub provisioning: Option<ProvisioningSection>,
 
     /// Shared iOS defaults inherited by targets that don't set their own
     /// `[ios]` field; per-target fields take precedence over this.
@@ -126,20 +151,14 @@ impl BuildConfig {
                     build,
                     extensions,
                     dmg,
-                    assets_dir,
-                    provisioning_profile,
-                    capabilities,
-                    containers,
+                    provisioning,
                     apple,
                 } = single;
                 let target = BuildTarget {
                     app,
                     build,
                     extensions,
-                    assets_dir,
-                    provisioning_profile,
-                    capabilities,
-                    containers,
+                    provisioning,
                     platform: TargetPlatform::Macos { dmg },
                 };
                 vec![resolve_target(
@@ -149,10 +168,13 @@ impl BuildConfig {
             BuildConfig::Multi(multi) => {
                 let MultiBuildConfig {
                     target,
-                    containers,
+                    provisioning,
                     ios,
                     apple,
                 } = multi;
+                if let Some(shared) = &provisioning {
+                    shared.ensure_shareable()?;
+                }
                 target
                     .into_iter()
                     .map(|t| {
@@ -160,7 +182,7 @@ impl BuildConfig {
                             t,
                             &apple,
                             ios.as_ref(),
-                            containers.as_deref(),
+                            provisioning.as_ref(),
                             false,
                             config_dir,
                             global,
@@ -206,14 +228,8 @@ fn validate_capability_names(names: Vec<String>) -> Result<Vec<String>> {
     Ok(names)
 }
 
-/// Pick the container identifiers for a target. A per-target value replaces
-/// the top-level value, and an empty list opts out. Reject an invalid
-/// identifier and drop duplicates.
-fn resolve_containers(
-    target: Option<Vec<String>>,
-    top_level: Option<&[String]>,
-) -> Result<Vec<String>> {
-    let chosen = target.unwrap_or_else(|| top_level.map(<[String]>::to_vec).unwrap_or_default());
+/// Validate the container identifiers for a target and drop duplicates.
+fn resolve_containers(chosen: Vec<String>) -> Result<Vec<String>> {
     let mut identifiers: Vec<String> = Vec::with_capacity(chosen.len());
     for identifier in chosen {
         appleid::validate_container_identifier(&identifier)?;
@@ -266,7 +282,7 @@ fn resolve_target(
     target: BuildTarget,
     apple: &AppleSection,
     shared_ios: Option<&IosSection>,
-    top_level_containers: Option<&[String]>,
+    shared_provisioning: Option<&ProvisioningSection>,
     is_single: bool,
     config_dir: &Path,
     global: &GlobalConfig,
@@ -276,15 +292,24 @@ fn resolve_target(
         app,
         build,
         extensions,
-        assets_dir,
-        provisioning_profile,
-        capabilities,
-        containers,
+        provisioning,
         ..
     } = target;
-    let assets_dir = assets_dir.map(|p| resolve_to(config_dir, p));
+    if platform == Platform::Macos && provisioning.backend.is_some() {
+        bail!(
+            "[provisioning] `backend` is only supported on an iOS target. A macOS target \
+             always uses App Store Connect."
+        );
+    }
+    let ProvisioningSection {
+        backend,
+        profile: provisioning_profile,
+        capabilities,
+        containers,
+    } = provisioning.merge(shared_provisioning);
+    let assets_dir = build.assets_dir.map(|p| resolve_to(config_dir, p));
     let capabilities = validate_capability_names(capabilities.unwrap_or_default())?;
-    let containers = resolve_containers(containers, top_level_containers)?;
+    let containers = resolve_containers(containers.unwrap_or_default())?;
 
     let target_id = format!("{}/{}", platform.as_str(), app.name);
     let source_dir = resolve_path(config_dir, build.source_dir.unwrap_or(".".into()));
@@ -321,9 +346,7 @@ fn resolve_target(
                 device_family: resolve_device_family(ios.device_family)?,
                 assets_dir,
                 app_icon_name: ios.app_icon_name.unwrap_or_else(|| "AppIcon".to_string()),
-                provisioning: ios
-                    .provisioning
-                    .unwrap_or(IosProvisioningBackend::AppStoreConnect),
+                provisioning: backend.unwrap_or(IosProvisioningBackend::AppStoreConnect),
                 capabilities,
                 containers,
             }
@@ -339,7 +362,7 @@ fn resolve_target(
     // iOS manages profiles by default, so "auto" there asks for what leaving
     // the key unset already does. Accept it as a synonym, spelled the way a
     // macOS target spells it, and normalize it back to unset: which backend
-    // supplies an iOS profile is `[ios] provisioning`, and an extension without
+    // supplies an iOS profile is `[provisioning] backend`, and an extension without
     // a pinned profile gets one from the same backend.
     let mut host_profile = provisioning_profile;
     if platform == Platform::Ios {
@@ -602,11 +625,11 @@ pub fn generate_initial_toml_with_ios(
         # api_key      = "2X9R4HXF34"
         # api_key_path = "AuthKey_2X9R4HXF34.p8"
 
-        [ios]
-        # Provisioning backend for device builds. Default: "app_store_connect". Choose one:
+        [provisioning]
+        # Provisioning backend for iOS device builds. Default: "app_store_connect". Choose one:
         #   "app_store_connect"  paid account + App Store Connect API key; 1-year profiles
         #   "free"               any Apple ID; 7-day profiles, no paid account needed
-        provisioning = "{provisioning}"
+        backend = "{provisioning}"
 
         {macos_target}
         [[target]]
@@ -618,7 +641,7 @@ pub fn generate_initial_toml_with_ios(
 
         # ios.simulator          = "iPhone 16"
         # ios.deployment_target  = "18.0"
-        # assets_dir             = "Sources/App/Assets.xcassets"
+        # build.assets_dir       = "Sources/App/Assets.xcassets"
     "#}
 }
 
@@ -763,7 +786,8 @@ mod tests {
     #[test]
     fn auto_provisioning_resolves_to_the_managed_cache_path() {
         let cfg = parse_build_config(indoc! { r#"
-            provisioning_profile = "auto"
+            [provisioning]
+            profile = "auto"
 
             [app]
             name = "X"
@@ -804,7 +828,8 @@ mod tests {
     #[test]
     fn an_explicit_profile_path_is_not_managed() {
         let cfg = parse_build_config(indoc! { r#"
-            provisioning_profile = "profiles/X.provisionprofile"
+            [provisioning]
+            profile = "profiles/X.provisionprofile"
 
             [app]
             name = "X"
@@ -831,8 +856,8 @@ mod tests {
             app.name = "X"
             app.bundle_id = "com.example.x"
             app.version = "1"
-            ios.provisioning = "app_store_connect"
-            provisioning_profile = "auto"
+            provisioning.backend = "app_store_connect"
+            provisioning.profile = "auto"
 
             [[target.extensions]]
             kind = "app_extension"
@@ -860,7 +885,7 @@ mod tests {
             app.name = "X"
             app.bundle_id = "com.example.x"
             app.version = "1"
-            ios.provisioning = "free"
+            provisioning.backend = "free"
 
             [[target.extensions]]
             kind = "app_extension"
@@ -895,7 +920,7 @@ mod tests {
                 app.name = "X"
                 app.bundle_id = "com.example.x"
                 app.version = "1"
-                ios.provisioning = "free"
+                provisioning.backend = "free"
 
                 [[target.extensions]]
                 {body}
@@ -918,8 +943,8 @@ mod tests {
             app.name = "X"
             app.bundle_id = "com.example.x"
             app.version = "1"
-            ios.provisioning = "app_store_connect"
-            provisioning_profile = "profiles/X.mobileprovision"
+            provisioning.backend = "app_store_connect"
+            provisioning.profile = "profiles/X.mobileprovision"
         "#})
         .unwrap();
         let r = cfg.resolve(Path::new("/cfg"), None).unwrap();
@@ -1110,7 +1135,7 @@ mod tests {
             app.bundle_id = "com.example.myapp"
             app.version = "1.0"
             app.build_number = "1"
-            ios.provisioning = "app_store_connect"
+            provisioning.backend = "app_store_connect"
         "#})
         .unwrap();
         let r = cfg.resolve(Path::new("/cfg"), None).unwrap();
@@ -1151,7 +1176,7 @@ mod tests {
 
     #[test]
     fn capabilities_reject_unknown_name_on_macos() {
-        let cfg = capabilities_config("macos\"\ncapabilities = [\"Nope\"]");
+        let cfg = capabilities_config("macos\"\nprovisioning.capabilities = [\"Nope\"]");
         let err = resolve_capabilities(&cfg).unwrap_err();
         assert!(err.to_string().contains("Unknown capability"));
     }
@@ -1159,7 +1184,8 @@ mod tests {
     #[test]
     fn capabilities_reject_unknown_name_on_ios() {
         let cfg = capabilities_config(
-            "ios\"\nios.provisioning = \"app_store_connect\"\ncapabilities = [\"Nope\"]",
+            "ios\"\nprovisioning.backend = \"app_store_connect\"\n\
+             provisioning.capabilities = [\"Nope\"]",
         );
         let err = resolve_capabilities(&cfg).unwrap_err();
         assert!(err.to_string().contains("Unknown capability"));
@@ -1168,23 +1194,25 @@ mod tests {
     #[test]
     fn ios_capabilities_keys_are_rejected() {
         let per_target = capabilities_config(
-            "ios\"\nios.provisioning = \"app_store_connect\"\nios.capabilities = [\"HealthKit\"]",
+            "ios\"\nprovisioning.backend = \"app_store_connect\"\nios.capabilities = [\"HealthKit\"]",
         );
         assert!(parse_build_config(&per_target).is_err());
 
         let shared = format!(
             "[ios]\ncapabilities = [\"HealthKit\"]\n{}",
-            capabilities_config("ios\"\nios.provisioning = \"app_store_connect\"")
+            capabilities_config("ios\"\nprovisioning.backend = \"app_store_connect\"")
         );
         assert!(parse_build_config(&shared).is_err());
     }
 
     #[test]
     fn capabilities_accept_known_name_in_any_case() {
-        let macos = capabilities_config("macos\"\ncapabilities = [\"network EXTENSIONS\"]");
+        let macos =
+            capabilities_config("macos\"\nprovisioning.capabilities = [\"network EXTENSIONS\"]");
         resolve_capabilities(&macos).unwrap();
         let ios = capabilities_config(
-            "ios\"\nios.provisioning = \"app_store_connect\"\ncapabilities = [\"healthkit\"]",
+            "ios\"\nprovisioning.backend = \"app_store_connect\"\n\
+             provisioning.capabilities = [\"healthkit\"]",
         );
         resolve_capabilities(&ios).unwrap();
     }
@@ -1220,7 +1248,7 @@ mod tests {
     fn containers_default_to_empty() {
         let cfg = format!(
             "[[target]]\nplatform = \"macos\"\n{}\n[[target]]\nplatform = \"ios\"\n\
-             ios.provisioning = \"app_store_connect\"\n{}",
+             provisioning.backend = \"app_store_connect\"\n{}",
             app_lines("Mac"),
             app_lines("Phone"),
         );
@@ -1231,9 +1259,9 @@ mod tests {
     #[test]
     fn top_level_containers_are_inherited_by_every_target() {
         let cfg = format!(
-            "containers = [\"iCloud.com.example.app\"]\n\
+            "[provisioning]\ncontainers = [\"iCloud.com.example.app\"]\n\
              [[target]]\nplatform = \"macos\"\n{}\n[[target]]\nplatform = \"ios\"\n\
-             ios.provisioning = \"app_store_connect\"\n{}",
+             provisioning.backend = \"app_store_connect\"\n{}",
             app_lines("Mac"),
             app_lines("Phone"),
         );
@@ -1245,17 +1273,63 @@ mod tests {
     }
 
     #[test]
+    fn shared_provisioning_rejects_keys_that_belong_to_one_bundle_id() {
+        for line in ["profile = \"auto\"", "capabilities = [\"HealthKit\"]"] {
+            let cfg = format!(
+                "[provisioning]\n{line}\n[[target]]\nplatform = \"macos\"\n{}",
+                app_lines("Mac")
+            );
+            let err = resolved_containers(&cfg).unwrap_err();
+            assert!(
+                err.to_string().contains("top-level [provisioning]"),
+                "{err}"
+            );
+        }
+    }
+
+    #[test]
+    fn shared_backend_applies_to_ios_and_is_ignored_on_macos() {
+        let cfg = format!(
+            "[provisioning]\nbackend = \"free\"\n\
+             [[target]]\nplatform = \"macos\"\n{}\n[[target]]\nplatform = \"ios\"\n{}",
+            app_lines("Mac"),
+            app_lines("Phone"),
+        );
+        let project = parse_build_config(&cfg)
+            .unwrap()
+            .resolve_project(Path::new("/cfg"), None)
+            .unwrap();
+        assert_matches!(
+            &project.targets[1].target_platform,
+            ResolvedTargetPlatform::Ios(ios) if matches!(ios.provisioning, IosProvisioningBackend::Free)
+        );
+    }
+
+    #[test]
+    fn backend_on_a_macos_target_is_rejected() {
+        let cfg = format!(
+            "[[target]]\nplatform = \"macos\"\nprovisioning.backend = \"free\"\n{}",
+            app_lines("Mac")
+        );
+        let err = resolved_containers(&cfg).unwrap_err();
+        assert!(
+            err.to_string().contains("only supported on an iOS target"),
+            "{err}"
+        );
+    }
+
+    #[test]
     fn ios_containers_keys_are_rejected() {
         let per_target = format!(
             "[[target]]\nplatform = \"ios\"\nios.containers = [\"iCloud.com.example.ios\"]\n\
-             ios.provisioning = \"app_store_connect\"\n{}",
+             provisioning.backend = \"app_store_connect\"\n{}",
             app_lines("Phone")
         );
         assert!(parse_build_config(&per_target).is_err());
 
         let shared = format!(
             "[ios]\ncontainers = [\"iCloud.com.example.ios\"]\n\
-             [[target]]\nplatform = \"ios\"\nios.provisioning = \"app_store_connect\"\n{}",
+             [[target]]\nplatform = \"ios\"\nprovisioning.backend = \"app_store_connect\"\n{}",
             app_lines("Phone")
         );
         assert!(parse_build_config(&shared).is_err());
@@ -1264,10 +1338,12 @@ mod tests {
     #[test]
     fn per_target_containers_replace_the_top_level_value() {
         let cfg = format!(
-            "containers = [\"iCloud.com.example.top\"]\n\
-             [[target]]\nplatform = \"macos\"\ncontainers = [\"iCloud.com.example.mac\"]\n{}\n\
-             [[target]]\nplatform = \"ios\"\ncontainers = [\"iCloud.com.example.ios\"]\n\
-             ios.provisioning = \"app_store_connect\"\n{}",
+            "[provisioning]\ncontainers = [\"iCloud.com.example.top\"]\n\
+             [[target]]\nplatform = \"macos\"\n\
+             provisioning.containers = [\"iCloud.com.example.mac\"]\n{}\n\
+             [[target]]\nplatform = \"ios\"\n\
+             provisioning.containers = [\"iCloud.com.example.ios\"]\n\
+             provisioning.backend = \"app_store_connect\"\n{}",
             app_lines("Mac"),
             app_lines("Phone"),
         );
@@ -1279,10 +1355,10 @@ mod tests {
     #[test]
     fn empty_containers_list_opts_out() {
         let cfg = format!(
-            "containers = [\"iCloud.com.example.top\"]\n\
-             [[target]]\nplatform = \"macos\"\ncontainers = []\n{}\n\
-             [[target]]\nplatform = \"ios\"\ncontainers = []\n\
-             ios.provisioning = \"app_store_connect\"\n{}",
+            "[provisioning]\ncontainers = [\"iCloud.com.example.top\"]\n\
+             [[target]]\nplatform = \"macos\"\nprovisioning.containers = []\n{}\n\
+             [[target]]\nplatform = \"ios\"\nprovisioning.containers = []\n\
+             provisioning.backend = \"app_store_connect\"\n{}",
             app_lines("Mac"),
             app_lines("Phone"),
         );
@@ -1291,15 +1367,16 @@ mod tests {
     }
 
     #[test]
-    fn single_target_top_level_containers_apply_to_the_macos_target() {
+    fn single_target_provisioning_containers_apply_to_the_macos_target() {
         let cfg = indoc! { r#"
-            containers = ["iCloud.com.example.app", "iCloud.com.example.app"]
-
             [app]
             name = "MyApp"
             bundle_id = "com.example.myapp"
             version = "1.0.0"
             build_number = "1"
+
+            [provisioning]
+            containers = ["iCloud.com.example.app", "iCloud.com.example.app"]
         "# };
         let got = resolved_containers(cfg).unwrap();
         assert_eq!(
@@ -1312,15 +1389,15 @@ mod tests {
     fn invalid_container_identifier_fails_resolution() {
         for bad in ["com.example.app", "icloud.com.example.app", "iCloud."] {
             let top = format!(
-                "containers = [\"{bad}\"]\n[[target]]\nplatform = \"macos\"\n{}",
+                "[provisioning]\ncontainers = [\"{bad}\"]\n[[target]]\nplatform = \"macos\"\n{}",
                 app_lines("Mac")
             );
             let err = resolved_containers(&top).unwrap_err();
             assert!(err.to_string().contains("iCloud container"), "{bad}: {err}");
 
             let per_target = format!(
-                "[[target]]\nplatform = \"ios\"\ncontainers = [\"{bad}\"]\n\
-                 ios.provisioning = \"app_store_connect\"\n{}",
+                "[[target]]\nplatform = \"ios\"\nprovisioning.containers = [\"{bad}\"]\n\
+                 provisioning.backend = \"app_store_connect\"\n{}",
                 app_lines("Phone")
             );
             assert!(resolved_containers(&per_target).is_err(), "{bad}");
@@ -1342,7 +1419,7 @@ mod tests {
             app.version = "1.0.0"
             app.build_number = "1"
             ios.device_family = ["iphone", "watch"]
-            ios.provisioning = "app_store_connect"
+            provisioning.backend = "app_store_connect"
         "#});
         assert!(result.is_err());
     }
@@ -1359,9 +1436,9 @@ mod tests {
             ios.simulator = "iPhone 15 Pro"
             ios.device = "00000000-0000-0000-0000-000000000000"
             ios.deployment_target = "17.0"
-            assets_dir = "Sources/Assets.xcassets"
+            build.assets_dir = "Sources/Assets.xcassets"
             ios.app_icon_name = "MyIcon"
-            ios.provisioning = "app_store_connect"
+            provisioning.backend = "app_store_connect"
         "#})
         .unwrap();
         let r = cfg.resolve(Path::new("/cfg"), None).unwrap();
@@ -1390,7 +1467,7 @@ mod tests {
             app.bundle_id = "com.example.myapp"
             app.version = "1.0.0"
             ios.assets_dir = "Sources/Assets.xcassets"
-            ios.provisioning = "app_store_connect"
+            provisioning.backend = "app_store_connect"
         "#});
         assert!(result.is_err());
     }
@@ -1427,13 +1504,14 @@ mod tests {
     #[test]
     fn macos_assets_dir_resolves_relative_to_config_dir() {
         let cfg = parse_build_config(indoc! { r#"
-            assets_dir = "Sources/Assets.xcassets"
-
             [app]
             name = "X"
             bundle_id = "y"
             version = "1"
             build_number = "1"
+
+            [build]
+            assets_dir = "Sources/Assets.xcassets"
         "#})
         .unwrap();
         let r = cfg.resolve(Path::new("/cfg"), None).unwrap();
@@ -1748,6 +1826,34 @@ mod tests {
         "#});
         assert!(build_profile.is_err());
 
+        // The old top-level spellings are rejected in both forms.
+        for key in [
+            "provisioning_profile = \"auto\"",
+            "capabilities = [\"HealthKit\"]",
+            "containers = [\"iCloud.com.example.x\"]",
+            "assets_dir = \"Assets.xcassets\"",
+        ] {
+            let flat = format!("{key}\n[app]\nname = \"X\"\nbundle_id = \"y\"\nversion = \"1\"\n");
+            assert!(parse_build_config(&flat).is_err(), "{key}");
+        }
+        for key in [
+            "provisioning_profile = \"auto\"",
+            "capabilities = [\"HealthKit\"]",
+            "assets_dir = \"Assets.xcassets\"",
+            "ios.provisioning = \"free\"",
+        ] {
+            let multi = format!(
+                "[[target]]\nplatform = \"ios\"\n{key}\n{}",
+                app_lines("Phone")
+            );
+            assert!(parse_build_config(&multi).is_err(), "{key}");
+        }
+        let top_level_containers = format!(
+            "containers = [\"iCloud.com.example.x\"]\n[[target]]\nplatform = \"macos\"\n{}",
+            app_lines("Mac")
+        );
+        assert!(parse_build_config(&top_level_containers).is_err());
+
         let ios_apple_id = parse_build_config(indoc! { r#"
             [[target]]
             platform = "ios"
@@ -1775,7 +1881,7 @@ mod tests {
             app.bundle_id = "com.b"
             app.version = "1"
             app.build_number = "1"
-            ios.provisioning = "app_store_connect"
+            provisioning.backend = "app_store_connect"
         "#})
         .unwrap();
         let BuildConfig::Multi(multi) = cfg else {
@@ -1813,7 +1919,7 @@ mod tests {
             app.bundle_id = "com.example.myapp.phone"
             app.version = "1"
             app.build_number = "1"
-            ios.provisioning = "free"
+            provisioning.backend = "free"
 
             [[target]]
             platform = "ios"
@@ -1821,7 +1927,7 @@ mod tests {
             app.bundle_id = "com.example.myapp.pad"
             app.version = "1"
             app.build_number = "1"
-            ios.provisioning = "free"
+            provisioning.backend = "free"
         "#})
         .unwrap()
         .resolve_project(Path::new("/cfg"), None)
@@ -1886,7 +1992,9 @@ mod tests {
             [ios]
             simulator = "top-level-sim"
             deployment_target = "17.0"
-            provisioning = "app_store_connect"
+
+            [provisioning]
+            backend = "app_store_connect"
 
             [[target]]
             platform = "ios"

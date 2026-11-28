@@ -54,12 +54,6 @@ pub struct IosSection {
     /// Name of the app icon set inside the target's `assets_dir`. Default:
     /// `"AppIcon"`.
     pub app_icon_name: Option<String>,
-
-    /// Provisioning backend: `"free"` (Apple ID, 7-day profiles) or
-    /// `"app_store_connect"` (paid account, default). The
-    /// `"app_store_connect"` backend authenticates with the `[apple]` API key
-    /// (`api_issuer`/`api_key`/`api_key_path`).
-    pub provisioning: Option<IosProvisioningBackend>,
 }
 
 impl IosSection {
@@ -73,7 +67,6 @@ impl IosSection {
             deployment_target: self.deployment_target.or(shared.deployment_target),
             device_family: self.device_family.or(shared.device_family),
             app_icon_name: self.app_icon_name.or(shared.app_icon_name),
-            provisioning: self.provisioning.or(shared.provisioning),
         }
     }
 }

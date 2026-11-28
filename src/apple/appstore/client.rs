@@ -49,7 +49,7 @@ impl AppStoreClient {
         if cfg.target_platform.platform() == Platform::Ios {
             msg.push_str(indoc! {"
 
-                iOS targets use App Store Connect unless `ios.provisioning = \"free\"` is set in
+                iOS targets use App Store Connect unless `provisioning.backend = \"free\"` is set in
                 strudel.toml. For a free Apple ID without a paid developer account, set it and run
                 `strudel login`.
              "});

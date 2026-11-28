@@ -2,9 +2,9 @@
 //! Connect.
 //!
 //! Required capabilities come from the entitlements files and the
-//! `capabilities` config key. A bundle ID with a capability that may need a
-//! provisioning profile and no `provisioning_profile` gets a warning. A bundle
-//! ID with a pinned profile is only checked locally.
+//! `[provisioning] capabilities` config key. A bundle ID with a capability that
+//! may need a provisioning profile and no `[provisioning] profile` gets a
+//! warning. A bundle ID with a pinned profile is only checked locally.
 
 use std::io::IsTerminal;
 use std::path::PathBuf;
@@ -50,7 +50,7 @@ impl Target {
 impl MacosBuilder {
     /// Bundle IDs with required capabilities, after local checks.
     ///
-    /// Capabilities come from the top-level `capabilities` key and the
+    /// Capabilities come from the `[provisioning] capabilities` key and the
     /// entitlements files (the host's `build.entitlements_json_path` and each
     /// extension's own). Warns if an ad-hoc build has capabilities that may
     /// need a profile and has none configured. Checks each pinned profile and
@@ -80,7 +80,7 @@ impl MacosBuilder {
             && !self.cfg.apple_api_issuer.is_empty()
     }
 
-    /// `bundle_id` is configured with `provisioning_profile = "auto"`.
+    /// `bundle_id` is configured with `profile = "auto"`.
     fn has_auto_profile(&self, bundle_id: &str) -> bool {
         if self.cfg.bundle_id == bundle_id {
             return self.cfg.manage_provisioning_profile;
@@ -113,9 +113,9 @@ impl MacosBuilder {
             return;
         }
         cprintln!(
-            "<yellow>warning:</yellow> `provisioning_profile` is not set, so no provisioning \
+            "<yellow>warning:</yellow> `[provisioning] profile` is not set, so no provisioning \
              profile is embedded. The app may fail at launch without one for these \
-             capabilities. Set `provisioning_profile` to a profile path, or to \"auto\" to let \
+             capabilities. Set `[provisioning] profile` to a profile path, or to \"auto\" to let \
              strudel manage it:{lines}"
         );
     }
@@ -153,7 +153,7 @@ impl MacosBuilder {
         }
         report_pinned_findings(
             findings,
-            "Point `provisioning_profile` at a valid file, or set it to \"auto\" to let strudel \
+            "Point `[provisioning] profile` at a valid file, or set it to \"auto\" to let strudel \
              manage the profile.",
         )
     }

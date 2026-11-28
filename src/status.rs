@@ -402,7 +402,7 @@ fn global_config_section() -> Result<()> {
 }
 
 /// `uses_free_provisioning` is `Some(bool)` when the caller could load the
-/// project and check whether any target has `[ios] provisioning = "free"`;
+/// project and check whether any target has `[provisioning] backend = "free"`;
 /// `None` when there's no project context (e.g. `strudel login status`).
 fn apple_id_section(uses_free_provisioning: Option<bool>) -> Result<Vec<Account>> {
     let data = StrudelData::locate()?;

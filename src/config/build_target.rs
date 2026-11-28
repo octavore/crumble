@@ -12,7 +12,7 @@ pub use crate::config::build_target::target_ios::{
 pub use crate::config::build_target::target_macos::DmgSection;
 use crate::config::extension::ExtensionSection;
 use crate::config::icon_section::IconSection;
-use crate::config::provisioning::ProvisioningProfileSetting;
+use crate::config::provisioning::ProvisioningSection;
 
 #[derive(Debug, Deserialize, Clone)]
 #[serde(rename_all = "snake_case")]
@@ -25,32 +25,8 @@ pub struct BuildTarget {
     #[serde(default)]
     pub extensions: Vec<ExtensionSection>,
 
-    /// Path to a `.xcassets` directory to compile with `xcrun actool`. On
-    /// macOS it compiles into `Contents/Resources/Assets.car` and does not
-    /// hold the app icon. On iOS it is the full catalog and takes precedence
-    /// over `[build.icon]`.
-    pub assets_dir: Option<PathBuf>,
-
-    /// Provisioning profile to embed in the bundle: a path to an existing
-    /// profile, or `"auto"` to have strudel create and cache one for the app's
-    /// bundle ID. On iOS `"auto"` is a synonym for leaving this unset, since
-    /// iOS already manages its profile unless a path is pinned. The backend is
-    /// chosen by `[ios] provisioning`.
-    pub provisioning_profile: Option<ProvisioningProfileSetting>,
-
-    /// Capability display names (e.g. `"Push Notifications"`, `"HealthKit"`)
-    /// to auto-enable on the bundle ID via the App Store Connect API, in
-    /// addition to any inferred from `build.entitlements_json_path`. Only
-    /// capabilities strudel knows the ASC `CapabilityType` for can be listed
-    /// here. See `strudel help entitlements` for the supported set.
-    pub capabilities: Option<Vec<String>>,
-
-    /// iCloud container identifiers (e.g. `"iCloud.com.example.app"`) to link
-    /// to the bundle ID. Replaces the top-level `containers` value, and
-    /// `containers = []` opts out. Containers are created with `strudel
-    /// icloud-containers create` and linked with `strudel icloud-containers
-    /// link`, never during a build.
-    pub containers: Option<Vec<String>>,
+    #[serde(default)]
+    pub provisioning: ProvisioningSection,
 
     #[serde(flatten)]
     pub platform: TargetPlatform,
@@ -86,6 +62,12 @@ pub struct BuildSection {
     pub info_json_path: Option<PathBuf>,
     pub entitlements_json_path: Option<PathBuf>,
     pub icon: Option<IconSection>,
+
+    /// Path to a `.xcassets` directory to compile with `xcrun actool`. On
+    /// macOS it compiles into `Contents/Resources/Assets.car` and does not
+    /// hold the app icon. On iOS it is the full catalog and takes precedence
+    /// over `build.icon`.
+    pub assets_dir: Option<PathBuf>,
 
     pub archs: Option<Vec<String>>,
 

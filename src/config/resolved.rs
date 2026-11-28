@@ -265,7 +265,7 @@ pub struct ResolvedConfig {
     /// `manage_provisioning_profile` is set this is the cache path strudel
     /// writes, which may not exist until the profile step has run.
     pub provisioning_profile: Option<PathBuf>,
-    /// `provisioning_profile = "auto"`: strudel creates and refreshes the
+    /// `[provisioning] profile = "auto"`: strudel creates and refreshes the
     /// profile at `provisioning_profile` rather than expecting one to exist.
     /// See [`crate::builder::MacosBuilder::ensure_profiles`].
     pub manage_provisioning_profile: bool,
@@ -539,7 +539,7 @@ mod select_tests {
             app.bundle_id = "com.a"
             app.version = "1"
             app.build_number = "1"
-            ios.provisioning = "free"
+            provisioning.backend = "free"
 
             [[target]]
             platform = "ios"
@@ -547,7 +547,7 @@ mod select_tests {
             app.bundle_id = "com.b"
             app.version = "1"
             app.build_number = "1"
-            ios.provisioning = "free"
+            provisioning.backend = "free"
         "#})
         .unwrap();
         let proj = cfg.resolve_project(Path::new("/cfg"), None).unwrap();
