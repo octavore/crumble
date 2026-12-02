@@ -15,14 +15,14 @@ use std::io::IsTerminal;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use appleid::{AppleId, CloudContainer, Session, Team, TeamNotEligible};
+use appleid::{AppIdPlatform, AppleId, CloudContainer, Session, Team, TeamNotEligible};
 use clml::cprintln;
 use indoc::formatdoc;
 
 use crate::apple::provisioning::get_apple_id;
 use crate::apple::{accounts, capabilities};
 use crate::cli::helpers::all_or_named;
-use crate::config::{self, ResolvedConfig};
+use crate::config::{self, Platform, ResolvedConfig};
 use crate::paths::StrudelData;
 
 /// Name of the iCloud capability in strudel.toml.
@@ -304,6 +304,14 @@ fn icloud_feature() -> Result<(&'static str, &'static str)> {
     Ok((feature.code, feature.value))
 }
 
+/// Portal platform of the App ID of `cfg`.
+fn app_id_platform(cfg: &ResolvedConfig) -> AppIdPlatform {
+    match cfg.target_platform.platform() {
+        Platform::Macos => AppIdPlatform::Mac,
+        Platform::Ios => AppIdPlatform::Ios,
+    }
+}
+
 /// True if `names` lists the iCloud capability.
 fn lists_icloud(names: &[String]) -> bool {
     names
@@ -349,6 +357,7 @@ fn link_target(
     let team_id = resolve_team_id(team_flag, Some(cfg.team_id.value.as_str()))?;
     let ctx = connect(&team_id)?;
     let bundle_id = cfg.bundle_id.as_str();
+    let platform = app_id_platform(cfg);
 
     let existing = ctx
         .apple_id
@@ -363,7 +372,13 @@ fn link_target(
     let (code, value) = icloud_feature()?;
     let missing = ctx
         .apple_id
-        .missing_app_id_features(&ctx.session, &ctx.team.id, bundle_id, &[(code, value)])
+        .missing_app_id_features(
+            &ctx.session,
+            platform,
+            &ctx.team.id,
+            bundle_id,
+            &[(code, value)],
+        )
         .with_context(|| format!("checking the App ID of {bundle_id}"))?;
     if !missing.is_empty() {
         enable_icloud(&ctx, cfg, interactive)?;
@@ -371,7 +386,14 @@ fn link_target(
 
     let changed = ctx
         .apple_id
-        .ensure_cloud_containers(&ctx.session, &ctx.team.id, bundle_id, &cfg.app_name, &ids)
+        .ensure_cloud_containers(
+            &ctx.session,
+            platform,
+            &ctx.team.id,
+            bundle_id,
+            &cfg.app_name,
+            &ids,
+        )
         .map_err(|err| explain_associate_error(err, bundle_id))?;
     let containers = cfg.target_platform.container_identifiers().join(", ");
     if changed {
@@ -404,6 +426,7 @@ fn enable_icloud(ctx: &Connection, cfg: &ResolvedConfig, interactive: bool) -> R
     ctx.apple_id
         .ensure_capabilities(
             &ctx.session,
+            app_id_platform(cfg),
             &ctx.team.id,
             bundle_id,
             &cfg.app_name,

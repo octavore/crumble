@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use appleid::{AppleId, Session, Team};
+use appleid::{AppIdPlatform, AppleId, Session, Team};
 use clml::cprintln;
 
 use crate::apple::accounts::{self, Account};
@@ -373,6 +373,7 @@ fn ensure_capabilities(
         cprintln!("<dim>Enabling capabilities on the App ID (experimental)...</dim>");
         let result = apple_id.ensure_capabilities(
             session,
+            AppIdPlatform::Ios,
             &team.id,
             target.bundle_id,
             target.label,

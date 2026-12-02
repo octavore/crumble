@@ -15,6 +15,33 @@ const BASE_URL: &str = "https://developerservices2.apple.com/services/QH65B2";
 const CLIENT_ID: &str = "XABBG36SBA";
 const PROTOCOL_VERSION: &str = "QH65B2";
 
+/// Portal platform of an App ID. Selects the `ios/` or `mac/` action path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AppIdPlatform {
+    Ios,
+    Mac,
+}
+
+impl AppIdPlatform {
+    fn slug(self) -> &'static str {
+        match self {
+            AppIdPlatform::Ios => "ios",
+            AppIdPlatform::Mac => "mac",
+        }
+    }
+}
+
+/// Differences between an App ID and the wanted features and containers.
+#[derive(Debug, Clone)]
+pub struct AppIdInspection {
+    /// False if the team has no App ID for the bundle ID on this platform.
+    pub exists: bool,
+    /// Codes of wanted features that are not enabled.
+    pub missing_features: Vec<String>,
+    /// Wanted container ids that are not associated.
+    pub unlinked_container_ids: Vec<String>,
+}
+
 #[derive(Serialize)]
 struct EmptyBody {}
 
@@ -348,16 +375,27 @@ impl<'a> DevServicesClient<'a> {
         Ok(())
     }
 
-    pub fn ensure_app_id(&self, team_id: &str, bundle_id: &str, name: &str) -> Result<String> {
+    pub fn ensure_app_id(
+        &self,
+        platform: AppIdPlatform,
+        team_id: &str,
+        bundle_id: &str,
+        name: &str,
+    ) -> Result<String> {
         Ok(self
-            .ensure_app_id_entry(team_id, bundle_id, name)?
+            .ensure_app_id_entry(platform, team_id, bundle_id, name)?
             .app_id_id)
     }
 
-    /// App ID of `bundle_id`, or `None` if the team has none.
-    fn find_app_id_entry(&self, team_id: &str, bundle_id: &str) -> Result<Option<AppIdEntry>> {
+    /// App ID of `bundle_id` on `platform`, or `None` if the team has none.
+    fn find_app_id_entry(
+        &self,
+        platform: AppIdPlatform,
+        team_id: &str,
+        bundle_id: &str,
+    ) -> Result<Option<AppIdEntry>> {
         let resp: ListAppIdsResponse = parse(self.post(
-            "ios/listAppIds",
+            &format!("{}/listAppIds", platform.slug()),
             TeamIdBody {
                 team_id: team_id.into(),
             },
@@ -369,11 +407,12 @@ impl<'a> DevServicesClient<'a> {
     /// of `bundle_id`. All of them if the App ID does not exist. Read-only.
     pub fn missing_app_id_features(
         &self,
+        platform: AppIdPlatform,
         team_id: &str,
         bundle_id: &str,
         features: &[(&str, &str)],
     ) -> Result<Vec<String>> {
-        let missing = match self.find_app_id_entry(team_id, bundle_id)? {
+        let missing = match self.find_app_id_entry(platform, team_id, bundle_id)? {
             Some(entry) => missing_features(&entry.features, features),
             None => features.to_vec(),
         };
@@ -385,16 +424,17 @@ impl<'a> DevServicesClient<'a> {
 
     fn ensure_app_id_entry(
         &self,
+        platform: AppIdPlatform,
         team_id: &str,
         bundle_id: &str,
         name: &str,
     ) -> Result<AppIdEntry> {
-        if let Some(existing) = self.find_app_id_entry(team_id, bundle_id)? {
+        if let Some(existing) = self.find_app_id_entry(platform, team_id, bundle_id)? {
             return Ok(existing);
         }
 
         let resp: AddAppIdResponse = parse(self.post(
-            "ios/addAppId",
+            &format!("{}/addAppId", platform.slug()),
             AddAppIdBody {
                 team_id: team_id.into(),
                 identifier: bundle_id.into(),
@@ -417,6 +457,7 @@ impl<'a> DevServicesClient<'a> {
     /// `("APG3427HIY", "on")` for App Groups.
     pub fn ensure_capabilities(
         &self,
+        platform: AppIdPlatform,
         team_id: &str,
         bundle_id: &str,
         name: &str,
@@ -425,13 +466,13 @@ impl<'a> DevServicesClient<'a> {
         if features.is_empty() {
             return Ok(false);
         }
-        let entry = self.ensure_app_id_entry(team_id, bundle_id, name)?;
+        let entry = self.ensure_app_id_entry(platform, team_id, bundle_id, name)?;
         let missing = missing_features(&entry.features, features);
         if missing.is_empty() {
             return Ok(false);
         }
         self.post(
-            "ios/updateAppId",
+            &format!("{}/updateAppId", platform.slug()),
             update_app_id_body(team_id, &entry.app_id_id, &missing),
         )?;
         Ok(true)
@@ -512,30 +553,31 @@ impl<'a> DevServicesClient<'a> {
         Ok(resp.cloud_container.into())
     }
 
-    /// Associate containers with an iOS App ID, keeping the containers that
-    /// are already associated. `container_ids` are container ids from
+    /// Associate containers with an App ID, keeping the containers that are
+    /// already associated. `container_ids` are container ids from
     /// [`CloudContainer::id`].
     ///
     /// Returns true if the associate action was sent. It is skipped if every
     /// container is already associated.
     ///
-    /// Verified by use on a paid team. Known limitations: it is not recorded
-    /// whether Apple replaces or appends, so the union of current and
-    /// requested ids is sent. It is also not recorded whether macOS App IDs
-    /// accept this action.
+    /// Verified by use on a paid team for iOS App IDs. Known limitations: it
+    /// is not recorded whether Apple replaces or appends, so the union of
+    /// current and requested ids is sent. The `mac/` actions are assumed to
+    /// match the `ios/` ones and have not been verified.
     pub fn associate_cloud_containers(
         &self,
+        platform: AppIdPlatform,
         team_id: &str,
         app_id_id: &str,
         container_ids: &[String],
     ) -> Result<bool> {
-        let current = self.list_app_containers(team_id, "ios", app_id_id)?;
+        let current = self.list_app_containers(team_id, platform.slug(), app_id_id)?;
         let all = container_union(&current, container_ids);
         if all.len() == current.len() {
             return Ok(false);
         }
         self.post(
-            "ios/identifiers/addContainersForAppId",
+            &format!("{}/identifiers/addContainersForAppId", platform.slug()),
             AssociateContainersBody {
                 team_id: team_id.into(),
                 app_id_id: app_id_id.into(),
@@ -549,6 +591,7 @@ impl<'a> DevServicesClient<'a> {
     /// with it. See [`Self::associate_cloud_containers`].
     pub fn ensure_cloud_containers(
         &self,
+        platform: AppIdPlatform,
         team_id: &str,
         bundle_id: &str,
         name: &str,
@@ -557,8 +600,8 @@ impl<'a> DevServicesClient<'a> {
         if container_ids.is_empty() {
             return Ok(false);
         }
-        let app_id_id = self.ensure_app_id(team_id, bundle_id, name)?;
-        self.associate_cloud_containers(team_id, &app_id_id, container_ids)
+        let app_id_id = self.ensure_app_id(platform, team_id, bundle_id, name)?;
+        self.associate_cloud_containers(platform, team_id, &app_id_id, container_ids)
     }
 
     // Generates a keypair + CSR internally, submits to Apple, returns DER cert +
@@ -743,7 +786,12 @@ impl<'a> DevServicesClient<'a> {
     ) -> Result<DevProfile> {
         let (cert_der, key_pem) =
             self.provision_cert(team_id, cached_identity, &mut confirm_revoke)?;
-        let app_id_id = self.ensure_app_id(team_id, bundle_id, &bundle_id_display(bundle_id))?;
+        let app_id_id = self.ensure_app_id(
+            AppIdPlatform::Ios,
+            team_id,
+            bundle_id,
+            &bundle_id_display(bundle_id),
+        )?;
 
         let resp: DownloadProfileResponse = parse(self.post(
             "ios/downloadTeamProvisioningProfile",

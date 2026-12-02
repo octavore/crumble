@@ -3,7 +3,9 @@ mod dev_services;
 mod grandslam;
 
 use anyhow::Result;
-pub use dev_services::{CloudContainer, TeamNotEligible, validate_container_identifier};
+pub use dev_services::{
+    AppIdInspection, AppIdPlatform, CloudContainer, TeamNotEligible, validate_container_identifier,
+};
 use serde::{Deserialize, Serialize};
 
 /// Serializable session returned by `login`; persist this to avoid
@@ -116,12 +118,13 @@ impl AppleId {
     pub fn ensure_app_id(
         &self,
         session: &Session,
+        platform: AppIdPlatform,
         team_id: &str,
         bundle_id: &str,
         name: &str,
     ) -> Result<()> {
         dev_services::DevServicesClient::new(&self.agent, &self.anisette, session)
-            .ensure_app_id(team_id, bundle_id, name)?;
+            .ensure_app_id(platform, team_id, bundle_id, name)?;
         Ok(())
     }
 
@@ -135,13 +138,14 @@ impl AppleId {
     pub fn ensure_capabilities(
         &self,
         session: &Session,
+        platform: AppIdPlatform,
         team_id: &str,
         bundle_id: &str,
         name: &str,
         features: &[(&str, &str)],
     ) -> Result<bool> {
         dev_services::DevServicesClient::new(&self.agent, &self.anisette, session)
-            .ensure_capabilities(team_id, bundle_id, name, features)
+            .ensure_capabilities(platform, team_id, bundle_id, name, features)
     }
 
     /// Codes of the features in `features` that are not enabled on the App ID
@@ -149,12 +153,13 @@ impl AppleId {
     pub fn missing_app_id_features(
         &self,
         session: &Session,
+        platform: AppIdPlatform,
         team_id: &str,
         bundle_id: &str,
         features: &[(&str, &str)],
     ) -> Result<Vec<String>> {
         dev_services::DevServicesClient::new(&self.agent, &self.anisette, session)
-            .missing_app_id_features(team_id, bundle_id, features)
+            .missing_app_id_features(platform, team_id, bundle_id, features)
     }
 
     /// List the iCloud containers on the team. Read-only.
@@ -196,13 +201,14 @@ impl AppleId {
     pub fn ensure_cloud_containers(
         &self,
         session: &Session,
+        platform: AppIdPlatform,
         team_id: &str,
         bundle_id: &str,
         name: &str,
         container_ids: &[String],
     ) -> Result<bool> {
         dev_services::DevServicesClient::new(&self.agent, &self.anisette, session)
-            .ensure_cloud_containers(team_id, bundle_id, name, container_ids)
+            .ensure_cloud_containers(platform, team_id, bundle_id, name, container_ids)
     }
 
     /// Generate a new RSA keypair and CSR, submit to Apple, and download the
