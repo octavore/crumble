@@ -88,9 +88,9 @@ enum Cmd {
     Release(ReleaseCmd),
 
     /* configuration commands */
-    /// Manage tracked devices. Run with no subcommand to list iOS devices
-    /// tracked in .strudel/devices.toml. `devices add` on a macOS target adds
-    /// this Mac for macOS development profiles.
+    /// Manage tracked devices. Run with no subcommand to list the iOS and
+    /// macOS devices tracked in .strudel/devices.toml. `devices add` on a
+    /// macOS target adds this Mac for macOS development profiles.
     #[command(args_conflicts_with_subcommands = true)]
     Devices(DevicesCmd),
     /// Show provisioning-profile status for each target. Run `strudel profile
