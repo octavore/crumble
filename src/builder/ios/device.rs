@@ -52,10 +52,14 @@ impl IosBuilder {
         self.note_embedded_profile(&app_bundle, profile_path)?;
         let mut appexes = Vec::new();
         for (ext, ext_profile) in self.cfg.extensions.iter().zip(extension_profiles) {
-            let appex = ios_appex_dir(&app_bundle, ext);
-            self.copy_file(ext_profile, &appex.join("embedded.mobileprovision"))?;
-            self.note_embedded_profile(&appex, ext_profile)?;
-            appexes.push((appex, ext_profile.as_path()));
+            let dir = ios_appex_dir(&app_bundle, ext);
+            self.copy_file(ext_profile, &dir.join("embedded.mobileprovision"))?;
+            self.note_embedded_profile(&dir, ext_profile)?;
+            appexes.push(Appex {
+                dir,
+                profile: ext_profile,
+                entitlements: ext.entitlements_json_path.as_deref(),
+            });
         }
 
         // For free provisioning, always sign with the exact certificate we
@@ -164,17 +168,17 @@ impl IosBuilder {
         &self,
         app_bundle: &Path,
         profile_path: &Path,
-        appexes: &[(PathBuf, &Path)],
+        appexes: &[Appex],
         identity: &str,
     ) -> Result<()> {
         if self.dry_run {
-            for (appex, appex_profile) in appexes {
+            for appex in appexes {
                 self.echo(cformatdoc! {"
                     <dim>[dry-run]</dim> security cms -D -i {} | extract Entitlements
                     <dim>[dry-run]</dim> codesign --force --sign {identity} --entitlements \
                     appex-entitlements.plist --generate-entitlement-der {}",
-                    appex_profile.display(),
-                    appex.display()
+                    appex.profile.display(),
+                    appex.dir.display()
                 });
             }
             self.echo(cformatdoc! {"
@@ -209,16 +213,23 @@ impl IosBuilder {
             }
         }
 
-        for (appex, appex_profile) in appexes {
-            self.step(&format!("Signing extension {}...", appex.display()));
+        for appex in appexes {
+            self.step(&format!("Signing extension {}...", appex.dir.display()));
             let ent_plist_path = app_bundle.parent().unwrap_or(Path::new(".")).join(format!(
                 "{}.entitlements.plist",
                 appex
+                    .dir
                     .file_stem()
                     .and_then(|s| s.to_str())
                     .unwrap_or("appex")
             ));
-            self.codesign_with_profile(appex, appex_profile, None, identity, &ent_plist_path)?;
+            self.codesign_with_profile(
+                &appex.dir,
+                appex.profile,
+                appex.entitlements,
+                identity,
+                &ent_plist_path,
+            )?;
         }
 
         let ent_plist_path = app_bundle
@@ -387,6 +398,16 @@ impl IosBuilder {
             valid_stdout.trim()
         );
     }
+}
+
+/// Extension bundle of a device build, signed before the host.
+struct Appex<'a> {
+    dir: PathBuf,
+    /// Profile embedded in the extension.
+    profile: &'a Path,
+    /// Entitlements JSON of the extension. Replaces wildcard grants of the
+    /// profile.
+    entitlements: Option<&'a Path>,
 }
 
 /// File name of a bundle directory, for messages.
