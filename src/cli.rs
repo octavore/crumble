@@ -66,7 +66,7 @@ enum Cmd {
 
     /// Sign in with an Apple ID for free iOS provisioning (7-day profiles,
     /// max 3 devices). Saves the session to ~/.local/share/strudel/. Run it
-    /// again to add another Apple ID. Set [ios] provisioning = "free" in
+    /// again to add another Apple ID. Set [provisioning] backend = "free" in
     /// strudel.toml to enable. Paid teams use a session only for
     /// `icloud-containers`.
     #[command(args_conflicts_with_subcommands = true)]

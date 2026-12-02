@@ -112,7 +112,7 @@ pub(crate) fn generate_skill_md(app: &clap::Command) -> String {
 
         - **First build**: `strudel init` to scaffold strudel.toml, then `strudel build` (macOS) or `strudel build --sim` (iOS) to produce an app bundle without setting up signing yet.
         - **Local iterate loop**: `strudel run` to build and launch on macOS; `strudel run --sim` or `strudel run --device` for iOS.
-        - **iOS without a paid developer account**: `strudel login` once, set `[ios] provisioning = "free"` in strudel.toml, then `strudel run --device`. Profiles expire after 7 days and are capped at 3 devices — rerun `strudel login` or `strudel profile fetch` if a build starts failing on provisioning.
+        - **iOS without a paid developer account**: `strudel login` once, set `[provisioning] backend = "free"` in strudel.toml, then `strudel run --device`. Profiles expire after 7 days and are capped at 3 devices — rerun `strudel login` or `strudel profile fetch` if a build starts failing on provisioning.
         - **Check signing/provisioning state before debugging a build failure**: `strudel status` (toolchain, session, credentials, per-target state) and `strudel profile` (per-target provisioning-profile status).
         - **Cutting a release**: `strudel config increment-version`, then `strudel release` (macOS only) for a signed, notarized DMG. Requires notarization credentials configured per the `notarize` topic.
         - **Stale build artifacts / weird build errors**: `strudel clean` before retrying.
