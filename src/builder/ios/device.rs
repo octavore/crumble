@@ -8,7 +8,7 @@ use crate::apple::provisioning::{self, ensure_keychain_ready};
 use crate::builder::ios::IosTarget;
 use crate::builder::ios::bundle::ios_appex_dir;
 use crate::builder::keychain::parse_identity_line;
-use crate::builder::profile::{check_identity_authorized, decode_profile};
+use crate::builder::profile::{ProfileSummary, check_identity_authorized, decode_profile};
 use crate::builder::{IosBuilder, is_framework};
 use crate::config::IosProvisioningBackend;
 use crate::shell::ShellCommand;
@@ -327,32 +327,14 @@ impl IosBuilder {
         let dict = profile
             .as_dictionary()
             .context("Provisioning profile is not a dictionary")?;
-        let field = |key: &str| dict.get(key).and_then(plist::Value::as_string);
-        let teams = dict
-            .get("TeamIdentifier")
-            .and_then(plist::Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(plist::Value::as_string)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            })
-            .unwrap_or_default();
-        let expires = dict
-            .get("ExpirationDate")
-            .and_then(plist::Value::as_date)
-            .map(|d| d.to_xml_format())
-            .unwrap_or_default();
+        let summary = ProfileSummary::of(dict);
         self.note(cformat!(
             "<green>✔</green> Embedded profile in {}: {} <dim>({})</dim>",
             bundle_name(bundle),
-            field("Name").unwrap_or("(unnamed)"),
+            summary.name,
             profile_path.display()
         ));
-        self.note(cformat!(
-            "  <dim>uuid {}, team {teams}, expires {expires}</dim>",
-            field("UUID").unwrap_or("?")
-        ));
+        self.note(cformat!("  <dim>{}</dim>", summary.details));
         Ok(())
     }
 

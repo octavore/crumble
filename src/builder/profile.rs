@@ -377,6 +377,42 @@ pub fn decode_profile(profile_path: &Path) -> Result<plist::Value> {
         .context("Failed to parse provisioning profile plist")
 }
 
+/// Name and details of a decoded profile, for build output.
+pub struct ProfileSummary {
+    /// `Name`, or `(unnamed)`.
+    pub name: String,
+    /// UUID, teams, and expiration date.
+    pub details: String,
+}
+
+impl ProfileSummary {
+    pub fn of(dict: &plist::Dictionary) -> Self {
+        let field = |key: &str| dict.get(key).and_then(plist::Value::as_string);
+        let teams = dict
+            .get("TeamIdentifier")
+            .and_then(plist::Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(plist::Value::as_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            })
+            .unwrap_or_default();
+        let expires = dict
+            .get("ExpirationDate")
+            .and_then(plist::Value::as_date)
+            .map(|d| d.to_xml_format())
+            .unwrap_or_default();
+        ProfileSummary {
+            name: field("Name").unwrap_or("(unnamed)").to_string(),
+            details: format!(
+                "uuid {}, team {teams}, expires {expires}",
+                field("UUID").unwrap_or("?")
+            ),
+        }
+    }
+}
+
 /// Read a provisioning profile's `application-identifier` entitlement,
 /// checking both key spellings Apple uses for it: `com.apple.` prefixed (seen
 /// in a macOS Developer ID / `MAC_APP_DIRECT` profile) and unprefixed (seen

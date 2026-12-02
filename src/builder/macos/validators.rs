@@ -8,7 +8,8 @@ use clml::{cformat, cprintln};
 use serde_json::Value;
 
 use crate::builder::MacosBuilder;
-use crate::builder::profile::{application_identifier, check_identity_authorized};
+use crate::builder::keychain::parse_identity_line;
+use crate::builder::profile::{ProfileSummary, application_identifier, check_identity_authorized};
 use crate::paths::managed_profile_path;
 
 impl MacosBuilder {
@@ -85,9 +86,8 @@ impl MacosBuilder {
                 .lines()
                 .find(|line| line.contains(&needle))
                 .map(|line| {
-                    line.split_whitespace()
-                        .nth(1)
-                        .unwrap_or_default()
+                    parse_identity_line(line)
+                        .map_or("", |(hash, _)| hash)
                         .to_string()
                 }))
         };
@@ -216,31 +216,13 @@ impl MacosBuilder {
             check_identity_authorized(&self.cfg.sign_identity, &profile, &remedy)?;
         }
 
-        let field = |key: &str| dict.get(key).and_then(plist::Value::as_string);
-        let teams = dict
-            .get("TeamIdentifier")
-            .and_then(plist::Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(plist::Value::as_string)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            })
-            .unwrap_or_default();
-        let expires = dict
-            .get("ExpirationDate")
-            .and_then(plist::Value::as_date)
-            .map(|d| d.to_xml_format())
-            .unwrap_or_default();
+        let summary = ProfileSummary::of(dict);
         self.note(cformat!(
             "<green>✔</green> Profile validated: {} <dim>({})</dim>",
-            field("Name").unwrap_or("(unnamed)"),
+            summary.name,
             profile_path.display()
         ));
-        self.note(cformat!(
-            "  <dim>uuid {}, team {teams}, expires {expires}</dim>",
-            field("UUID").unwrap_or("?")
-        ));
+        self.note(cformat!("  <dim>{}</dim>", summary.details));
         Ok(profile)
     }
 
