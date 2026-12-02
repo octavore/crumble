@@ -1070,11 +1070,7 @@ fn check_result_code(dict: &plist::Dictionary, action: &str) -> Result<()> {
             bail!("Apple session expired. Run `strudel login` to sign in again.");
         }
         if code == RESULT_TEAM_NOT_ELIGIBLE {
-            return Err(TeamNotEligible {
-                action: action.to_string(),
-                message: msg.to_string(),
-            }
-            .into());
+            return Err(TeamNotEligible::new(action, msg).into());
         }
         bail!("dev services {action} failed (code {code}): {msg}");
     }

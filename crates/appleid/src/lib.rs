@@ -172,7 +172,7 @@ impl AppleId {
 
     /// Create an iCloud container on the team. Containers cannot be deleted.
     ///
-    /// Experimental. The request shape is unverified. See
+    /// Experimental. Apple does not document the action. See
     /// `DevServicesClient::create_cloud_container`.
     pub fn create_cloud_container(
         &self,
@@ -191,7 +191,7 @@ impl AppleId {
     ///
     /// Returns true if the App ID was updated.
     ///
-    /// Experimental. The request shape is unverified. See
+    /// Experimental. Apple does not document the action. See
     /// `DevServicesClient::associate_cloud_containers`.
     pub fn ensure_cloud_containers(
         &self,
