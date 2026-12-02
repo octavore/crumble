@@ -3,8 +3,14 @@
 //! Each account has a directory under `accounts/` that holds its session, a
 //! cache of its teams, and the free-provisioning dev credentials. A team ID
 //! selects the account.
+//!
+//! Account directories are created with mode 0700 and account files with mode
+//! 0600, since they hold the session token and the dev private key.
 
-use std::path::PathBuf;
+use std::fs::{DirBuilder, OpenOptions, Permissions};
+use std::io::Write;
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use appleid::{AppleId, Session, Team};
@@ -16,6 +22,39 @@ const SESSION_FILE: &str = "session.json";
 const TEAMS_FILE: &str = "teams.json";
 const CERT_FILE: &str = "dev-cert.der";
 const KEY_FILE: &str = "dev-key.pem";
+
+/// Mode of the accounts directory and each account directory.
+const DIR_MODE: u32 = 0o700;
+/// Mode of each account file.
+const FILE_MODE: u32 = 0o600;
+
+/// Create `dir` and missing parents with mode 0700. An existing `dir` is set
+/// to mode 0700.
+fn create_private_dir(dir: &Path) -> Result<()> {
+    DirBuilder::new()
+        .recursive(true)
+        .mode(DIR_MODE)
+        .create(dir)
+        .with_context(|| format!("creating {}", dir.display()))?;
+    std::fs::set_permissions(dir, Permissions::from_mode(DIR_MODE))
+        .with_context(|| format!("setting permissions of {}", dir.display()))
+}
+
+/// Write `contents` to `path` with mode 0600. An existing file is set to mode
+/// 0600 before it is overwritten.
+fn write_private(path: &Path, contents: &[u8]) -> Result<()> {
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(FILE_MODE)
+        .open(path)
+        .with_context(|| format!("opening {}", path.display()))?;
+    file.set_permissions(Permissions::from_mode(FILE_MODE))
+        .with_context(|| format!("setting permissions of {}", path.display()))?;
+    file.write_all(contents)
+        .with_context(|| format!("writing {}", path.display()))
+}
 
 /// Team of an account, as saved at sign-in.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,9 +83,19 @@ fn dir_name(dsid: &str) -> String {
 impl Account {
     /// Account of `session`. Creates its directory. A new sign-in with the
     /// same DSID uses the same directory, even if the Apple ID email changed.
+    /// An empty DSID is an error, since the account directory would be the
+    /// accounts directory itself.
     pub fn create(data: &StrudelData, session: &Session) -> Result<Self> {
-        let dir = data.accounts_dir.join(dir_name(&session.dsid));
-        std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+        let name = dir_name(&session.dsid);
+        if name.is_empty() {
+            bail!(
+                "Apple returned no DSID for {}. Run `strudel login` again.",
+                session.apple_id.trim()
+            );
+        }
+        create_private_dir(&data.accounts_dir)?;
+        let dir = data.accounts_dir.join(name);
+        create_private_dir(&dir)?;
         Ok(Account {
             email: session.apple_id.trim().to_string(),
             dir,
@@ -84,7 +133,13 @@ impl Account {
 
     pub fn save_session(&self, session: &Session) -> Result<()> {
         let s = serde_json::to_string_pretty(session).context("serializing session")?;
-        std::fs::write(self.session_json(), s).context("saving session")
+        write_private(&self.session_json(), s.as_bytes()).context("saving session")
+    }
+
+    /// Save the development certificate and private key.
+    pub fn save_dev_identity(&self, cert_der: &[u8], key_pem: &[u8]) -> Result<()> {
+        write_private(&self.cert_der(), cert_der).context("writing cached dev cert")?;
+        write_private(&self.key_pem(), key_pem).context("writing cached dev key")
     }
 
     /// Teams saved by the last sign-in or refresh. Empty if none.
@@ -113,7 +168,7 @@ impl Account {
             })
             .collect();
         let s = serde_json::to_string_pretty(&cached).context("serializing teams")?;
-        std::fs::write(self.teams_json(), s).context("saving teams")?;
+        write_private(&self.teams_json(), s.as_bytes()).context("saving teams")?;
         Ok(teams)
     }
 
@@ -278,6 +333,48 @@ mod tests {
     fn dir_name_is_path_safe() {
         assert_eq!(dir_name(" 000123456789 "), "000123456789");
         assert_eq!(dir_name("../a/b"), "___a_b");
+    }
+
+    #[test]
+    fn empty_dsid_is_an_error() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = data(tmp.path());
+        for dsid in ["", "  "] {
+            let err = Account::create(&data, &session("a@example.com", dsid)).unwrap_err();
+            assert!(err.to_string().contains("no DSID"), "{err}");
+        }
+        assert!(!data.accounts_dir.exists());
+    }
+
+    fn mode(path: &Path) -> u32 {
+        std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+    }
+
+    #[test]
+    fn account_files_are_private() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = data(tmp.path());
+        let account = sign_in(&data, "a@example.com", &["T1"]);
+        account.save_dev_identity(b"cert", b"key").unwrap();
+        assert_eq!(mode(&data.accounts_dir), 0o700);
+        assert_eq!(mode(&account.dir), 0o700);
+        assert_eq!(mode(&account.session_json()), 0o600);
+        assert_eq!(mode(&account.cert_der()), 0o600);
+        assert_eq!(mode(&account.key_pem()), 0o600);
+    }
+
+    #[test]
+    fn existing_files_and_dirs_are_made_private() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = data(tmp.path());
+        let account = sign_in(&data, "a@example.com", &["T1"]);
+        let open = Permissions::from_mode(0o755);
+        std::fs::set_permissions(&account.dir, open.clone()).unwrap();
+        std::fs::set_permissions(account.session_json(), open).unwrap();
+
+        let account = sign_in(&data, "a@example.com", &["T1"]);
+        assert_eq!(mode(&account.dir), 0o700);
+        assert_eq!(mode(&account.session_json()), 0o600);
     }
 
     #[test]

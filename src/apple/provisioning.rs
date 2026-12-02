@@ -282,8 +282,7 @@ pub fn auto_fetch_profile(
         target.cache_path.display()
     );
 
-    std::fs::write(account.cert_der(), &profile.cert_der).context("writing cached dev cert")?;
-    std::fs::write(account.key_pem(), &profile.key_pem).context("writing cached dev key")?;
+    account.save_dev_identity(&profile.cert_der, &profile.key_pem)?;
 
     kc::dev::import_dev_cert(&profile.cert_der, &profile.key_pem, &data.keychain_db)
         .context("importing dev cert into persistent keychain")?;
