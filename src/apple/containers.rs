@@ -322,7 +322,12 @@ fn lists_icloud(names: &[String]) -> bool {
 /// Link the configured containers of each selected target to its App ID.
 /// Offers to enable the iCloud capability on the App ID and to list it in
 /// strudel.toml.
-pub fn link(config: &Path, target: Option<&str>, team_flag: Option<&str>) -> Result<()> {
+pub fn link(
+    config: &Path,
+    target: Option<&str>,
+    team_flag: Option<&str>,
+    dry_run: bool,
+) -> Result<()> {
     let project = config::load_config(config)?;
     let targets = all_or_named(&project, target)?;
     let with_containers: Vec<&ResolvedConfig> = targets
@@ -337,13 +342,80 @@ pub fn link(config: &Path, target: Option<&str>, team_flag: Option<&str>) -> Res
         );
     }
     let interactive = std::io::stdin().is_terminal();
-    for cfg in with_containers {
+    for (i, cfg) in with_containers.into_iter().enumerate() {
+        if i > 0 {
+            cprintln!("");
+        }
         cprintln!(
-            "\n<bold,cyan>{}</bold,cyan>  <dim>{}</dim>",
+            "<bold,cyan>{}</bold,cyan>  <dim>{}</dim>",
             cfg.target_id,
             cfg.bundle_id
         );
-        link_target(config, cfg, team_flag, interactive)?;
+        if dry_run {
+            inspect_target(cfg, team_flag)?;
+        } else {
+            link_target(config, cfg, team_flag, interactive)?;
+        }
+    }
+    Ok(())
+}
+
+/// Connection for the team of a target, and the ids of its configured
+/// containers. Fails if a configured container does not exist on the team.
+fn connect_target(
+    cfg: &ResolvedConfig,
+    team_flag: Option<&str>,
+) -> Result<(Connection, Vec<String>)> {
+    let team_id = resolve_team_id(team_flag, Some(cfg.team_id.value.as_str()))?;
+    let ctx = connect(&team_id)?;
+    let existing = ctx
+        .apple_id
+        .list_cloud_containers(&ctx.session, &ctx.team.id)
+        .map_err(|e| explain_list_error(e, &ctx.team))?;
+    let ids = configured_container_ids(
+        cfg.target_platform.container_identifiers(),
+        &existing,
+        &ctx.team,
+    )?;
+    Ok((ctx, ids))
+}
+
+/// Report what `link` would change for a target. Sends only read requests.
+fn inspect_target(cfg: &ResolvedConfig, team_flag: Option<&str>) -> Result<()> {
+    let (ctx, ids) = connect_target(cfg, team_flag)?;
+    let bundle_id = cfg.bundle_id.as_str();
+    let platform = app_id_platform(cfg);
+
+    let (code, value) = icloud_feature()?;
+    let report = ctx
+        .apple_id
+        .inspect_app_id(
+            &ctx.session,
+            platform,
+            &ctx.team.id,
+            bundle_id,
+            &[(code, value)],
+            &ids,
+        )
+        .with_context(|| format!("checking the App ID of {bundle_id}"))?;
+
+    let kind = cfg.target_platform.platform().label();
+    if !report.exists {
+        cprintln!("<yellow>No {kind} App ID for {bundle_id}.</yellow> It would be created.");
+    }
+    if !report.missing_features.is_empty() {
+        cprintln!("iCloud is off. It would be enabled.");
+    }
+    if report.unlinked_container_ids.is_empty() {
+        cprintln!("<dim>All containers are linked.</dim>");
+    } else {
+        cprintln!(
+            "Would link {} container(s).",
+            report.unlinked_container_ids.len()
+        );
+    }
+    if !lists_icloud(cfg.target_platform.capability_names()) {
+        cprintln!("Would offer to add \"{ICLOUD_CAPABILITY}\" to `capabilities` in strudel.toml.");
     }
     Ok(())
 }
@@ -354,20 +426,9 @@ fn link_target(
     team_flag: Option<&str>,
     interactive: bool,
 ) -> Result<()> {
-    let team_id = resolve_team_id(team_flag, Some(cfg.team_id.value.as_str()))?;
-    let ctx = connect(&team_id)?;
+    let (ctx, ids) = connect_target(cfg, team_flag)?;
     let bundle_id = cfg.bundle_id.as_str();
     let platform = app_id_platform(cfg);
-
-    let existing = ctx
-        .apple_id
-        .list_cloud_containers(&ctx.session, &ctx.team.id)
-        .map_err(|e| explain_list_error(e, &ctx.team))?;
-    let ids = configured_container_ids(
-        cfg.target_platform.container_identifiers(),
-        &existing,
-        &ctx.team,
-    )?;
 
     let (code, value) = icloud_feature()?;
     let missing = ctx

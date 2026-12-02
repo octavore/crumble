@@ -727,7 +727,7 @@ fn print_entitlements() {
         <blue>
         strudel icloud-containers create [--team <<id>>] iCloud.com.example.app
         strudel icloud-containers list [--team <<id>>]
-        strudel icloud-containers link [--team <<id>>] [--target <<id>>]
+        strudel icloud-containers link [--team <<id>>] [--target <<id>>] [--dry-run]
         </>
         <yellow>WARNING: iCloud containers cannot be deleted.</> An iCloud container
         identifier is reserved permanently by the team and is unique across all developer
@@ -744,6 +744,8 @@ fn print_entitlements() {
         stops and prints the `create` command to run. If the iCloud capability is off
         for the App ID, it offers to enable it. If `capabilities` in strudel.toml does
         not list iCloud, it offers to add it. Both offers need a terminal.
+        `link --dry-run` reports whether the App ID exists, whether iCloud is enabled,
+        and how many containers would be linked. It sends only read requests.
 
         `--team` is the team id. Without it, the commands use `team_id` from the
         `[apple]` section of strudel.toml. Without either, they fail. The team id picks

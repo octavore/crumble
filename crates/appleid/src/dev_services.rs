@@ -422,6 +422,40 @@ impl<'a> DevServicesClient<'a> {
             .collect())
     }
 
+    /// Compare an App ID with the wanted features and containers. Read-only.
+    ///
+    /// Sends no create or update action. Container associations are read only
+    /// if the App ID exists.
+    pub fn inspect_app_id(
+        &self,
+        platform: AppIdPlatform,
+        team_id: &str,
+        bundle_id: &str,
+        features: &[(&str, &str)],
+        container_ids: &[String],
+    ) -> Result<AppIdInspection> {
+        let Some(entry) = self.find_app_id_entry(platform, team_id, bundle_id)? else {
+            return Ok(AppIdInspection {
+                exists: false,
+                missing_features: features.iter().map(|(c, _)| c.to_string()).collect(),
+                unlinked_container_ids: container_ids.to_vec(),
+            });
+        };
+        let current = self.list_app_containers(team_id, platform.slug(), &entry.app_id_id)?;
+        Ok(AppIdInspection {
+            exists: true,
+            missing_features: missing_features(&entry.features, features)
+                .into_iter()
+                .map(|(code, _)| code.to_string())
+                .collect(),
+            unlinked_container_ids: container_ids
+                .iter()
+                .filter(|id| !current.contains(id))
+                .cloned()
+                .collect(),
+        })
+    }
+
     fn ensure_app_id_entry(
         &self,
         platform: AppIdPlatform,

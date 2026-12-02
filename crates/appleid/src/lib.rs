@@ -162,6 +162,26 @@ impl AppleId {
             .missing_app_id_features(platform, team_id, bundle_id, features)
     }
 
+    /// Compare the App ID of `bundle_id` with the wanted features and
+    /// containers. Read-only. Does not create the App ID.
+    pub fn inspect_app_id(
+        &self,
+        session: &Session,
+        platform: AppIdPlatform,
+        team_id: &str,
+        bundle_id: &str,
+        features: &[(&str, &str)],
+        container_ids: &[String],
+    ) -> Result<AppIdInspection> {
+        dev_services::DevServicesClient::new(&self.agent, &self.anisette, session).inspect_app_id(
+            platform,
+            team_id,
+            bundle_id,
+            features,
+            container_ids,
+        )
+    }
+
     /// List the iCloud containers on the team. Read-only.
     ///
     /// Fails with [`TeamNotEligible`] (see `anyhow::Error::downcast_ref`) if

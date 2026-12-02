@@ -57,6 +57,10 @@ enum IcloudContainersAction {
         /// Select a target by id
         #[arg(long)]
         target: Option<String>,
+
+        /// Report what would be enabled or linked. Sends only read requests.
+        #[arg(long)]
+        dry_run: bool,
     },
 }
 
@@ -67,9 +71,11 @@ impl IcloudContainersCmd {
                 containers::create(identifiers, config, team.as_deref())
             },
             IcloudContainersAction::List { team } => containers::list(config, team.as_deref()),
-            IcloudContainersAction::Link { team, target } => {
-                containers::link(config, target.as_deref(), team.as_deref())
-            },
+            IcloudContainersAction::Link {
+                team,
+                target,
+                dry_run,
+            } => containers::link(config, target.as_deref(), team.as_deref(), dry_run),
         }
     }
 }
@@ -102,12 +108,19 @@ mod tests {
     fn link_accepts_team_and_target() {
         let cli = TestCli::try_parse_from(["test", "link", "--team", "T1", "--target", "ios/App"])
             .unwrap();
-        let IcloudContainersAction::Link { team, target } = cli.cmd.command else {
+        let IcloudContainersAction::Link {
+            team,
+            target,
+            dry_run,
+        } = cli.cmd.command
+        else {
             panic!("expected link");
         };
         assert_eq!(team.as_deref(), Some("T1"));
         assert_eq!(target.as_deref(), Some("ios/App"));
+        assert!(!dry_run);
         assert!(TestCli::try_parse_from(["test", "link"]).is_ok());
+        assert!(TestCli::try_parse_from(["test", "link", "--dry-run"]).is_ok());
     }
 
     #[test]
