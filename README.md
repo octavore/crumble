@@ -834,7 +834,7 @@ Without `--team`, the commands use `team_id` from the `[apple]` section of `stru
 
 - Containers need an Apple ID session from `strudel login`. An App Store Connect API key cannot manage them. Builds read the session only if `backend = "free"`.
 - Containers need a paid Apple Developer Program team. Free and personal teams cannot use them.
-- Apple does not document these endpoints. Listing is verified. The create and associate requests are not, and association is not verified for macOS App IDs.
+- Apple does not document these endpoints. strudel uses the ones Xcode uses, and Apple can change them without notice.
 
 #### Pinned profiles
 

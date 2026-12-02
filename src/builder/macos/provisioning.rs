@@ -52,11 +52,11 @@ struct ManagedProfile {
 }
 
 impl MacosBuilder {
-    /// Create or refresh the Developer ID provisioning profile for every
-    /// bundle ID configured with `profile = "auto"`. Profiles are
-    /// cached at
-    /// `.strudel/<bundle_id>.provisionprofile`. Extensions are also
-    /// supported, using their own bundle IDs.
+    /// Create or refresh the provisioning profile for every bundle ID
+    /// configured with `profile = "auto"`. The signing identity decides the
+    /// profile type. Profiles are cached at
+    /// `.strudel/<bundle_id>.provisionprofile`. Extensions are also supported,
+    /// using their own bundle IDs.
     ///
     /// Required capabilities are enabled in the same step, and both changes
     /// share one confirmation. A pinned profile is checked locally and makes
@@ -82,7 +82,7 @@ impl MacosBuilder {
         Ok(())
     }
 
-    /// Fetches Developer ID provisioning profiles for a macOS target. With no
+    /// Fetches provisioning profiles for a macOS target. With no
     /// `out`, only covers bundle IDs configured with
     /// `profile = "auto"`. With `out`, fetches for every bundle
     /// ID (host and extensions) that isn't already pinned to an explicit
@@ -132,7 +132,7 @@ impl MacosBuilder {
     }
 
     /// Profile of every bundle ID (host and extensions) that could have a
-    /// Developer ID profile fetched for it, skipping any that already point at
+    /// profile fetched for it, skipping any that already point at
     /// an explicit (non-`"auto"`) `profile` path. Used only by
     /// `strudel profile fetch --out`, an ad hoc fetch whose result is meant to
     /// be committed and pinned via an explicit `profile` path

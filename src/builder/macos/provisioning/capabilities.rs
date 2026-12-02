@@ -52,8 +52,8 @@ impl MacosBuilder {
     ///
     /// Capabilities come from the `[provisioning] capabilities` key and the
     /// entitlements files (the host's `build.entitlements_json_path` and each
-    /// extension's own). Warns if an ad-hoc build has capabilities that may
-    /// need a profile and has none configured. Checks each pinned profile and
+    /// extension's own). Warns about bundle IDs with capabilities that may
+    /// need a profile and no profile configured. Checks each pinned profile and
     /// fails on an error finding. Called by `ensure_profiles` and
     /// `profile_fetch`, so both act on the same bundle IDs.
     pub(super) fn prepare_capabilities(&self) -> Result<Vec<Target>> {

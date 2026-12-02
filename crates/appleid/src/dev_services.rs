@@ -105,8 +105,8 @@ struct ListCloudContainersBody {
     sort: &'static str,
 }
 
-/// Request body of `cloudContainer/addCloudContainer`. Verified by use on a
-/// paid team. See [`DevServicesClient::create_cloud_container`].
+/// Request body of `cloudContainer/addCloudContainer`. See
+/// [`DevServicesClient::create_cloud_container`].
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AddCloudContainerBody {
@@ -124,8 +124,8 @@ struct ListAppContainersBody {
     app_id_id: String,
 }
 
-/// Request body of `ios/identifiers/addContainersForAppId`. Verified by use on
-/// a paid team. See [`DevServicesClient::associate_cloud_containers`].
+/// Request body of `<platform>/identifiers/addContainersForAppId`. See
+/// [`DevServicesClient::associate_cloud_containers`].
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AssociateContainersBody {
@@ -141,8 +141,7 @@ struct ListCloudContainersResponse {
     cloud_container_list: Vec<CloudContainerEntry>,
 }
 
-/// Container entry. Verified by use on a paid team. A missing field reads as an
-/// empty string.
+/// Container entry. A missing field reads as an empty string.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CloudContainerEntry {
@@ -565,9 +564,8 @@ impl<'a> DevServicesClient<'a> {
     /// Create an iCloud container on the team. The container cannot be
     /// deleted afterwards.
     ///
-    /// Verified by use on a paid team. The response holds a `cloudContainer`
-    /// dict. A wrong shape is reported by [`check_result_code`] or as a parse
-    /// error.
+    /// The response holds a `cloudContainer` dict. A wrong shape is reported by
+    /// [`check_result_code`] or as a parse error.
     pub fn create_cloud_container(
         &self,
         team_id: &str,
@@ -594,10 +592,8 @@ impl<'a> DevServicesClient<'a> {
     /// Returns true if the associate action was sent. It is skipped if every
     /// container is already associated.
     ///
-    /// Verified by use on a paid team for iOS App IDs. Known limitations: it
-    /// is not recorded whether Apple replaces or appends, so the union of
-    /// current and requested ids is sent. The `mac/` actions are assumed to
-    /// match the `ios/` ones and have not been verified.
+    /// Known limitation: it is not recorded whether Apple replaces or appends,
+    /// so the union of linked and requested ids is sent.
     pub fn associate_cloud_containers(
         &self,
         platform: AppIdPlatform,

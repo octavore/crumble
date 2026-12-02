@@ -762,9 +762,8 @@ fn print_entitlements() {
             containers.
 
         Apple does not document the container endpoints. strudel uses the ones Xcode
-        uses. Listing is verified. The create and associate requests are not, and
-        associating is not verified for macOS App IDs. Apple can change them without
-        notice. If a build fails because a profile lacks the container, run `link`.
+        uses. Apple can change them without notice. If a build fails because a
+        profile lacks the container, run `link`.
 
         Pinned profiles: if `[provisioning] profile` is a path, strudel makes no App Store
         Connect calls for that bundle ID and checks the file instead. These checks fail
