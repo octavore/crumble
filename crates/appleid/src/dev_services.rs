@@ -814,8 +814,12 @@ impl<'a> DevServicesClient<'a> {
             .context("reading dev services response body")?;
 
         // Error bodies can be JSON, such as resultCode 4100 for a team without
-        // a paid membership. Parse them so `userString` is reported.
-        if !status.is_success() && !body_str.trim_start().starts_with('{') {
+        // a paid membership. Parse them so `userString` is reported. A failed
+        // status without a nonzero result code is still an error.
+        if !status.is_success() {
+            if let Ok(dict) = parse_response_body(&body_str) {
+                check_result_code(&dict, action)?;
+            }
             bail!("dev services {action} returned HTTP {status}: {body_str}");
         }
 

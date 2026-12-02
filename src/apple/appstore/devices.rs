@@ -3,7 +3,7 @@ use clml::cformat;
 use serde::Deserialize;
 use serde_json::json;
 
-use super::client::AppStoreClient;
+use super::client::{AppStoreClient, api_status};
 use super::types::{IdOnly, ListEnvelope, PortalDevice, Resource, SingleEnvelope};
 use crate::config::Platform;
 
@@ -66,8 +66,8 @@ impl AppStoreClient {
         }
         match self.register_device_on(name, udid, platform) {
             Ok(_) => Ok(true),
-            Err(e) if e.to_string().contains("409") => Ok(false),
-            Err(e) if e.to_string().contains("403") => Err(e.context(format!(
+            Err(e) if api_status(&e) == Some(409) => Ok(false),
+            Err(e) if api_status(&e) == Some(403) => Err(e.context(format!(
                 "Insufficient permissions to register device {name} ({udid}). Registering \
                  devices on App Store Connect needs the Admin role."
             ))),

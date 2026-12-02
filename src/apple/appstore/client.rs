@@ -21,16 +21,43 @@ pub struct AppStoreClient {
     show_progress: bool,
 }
 
-fn api_error(code: u16, body: &str) -> anyhow::Error {
-    if let Ok(errs) = serde_json::from_str::<ApiErrors>(body) {
-        let msgs: Vec<String> = errs
-            .errors
-            .iter()
-            .map(|e| format!("{}: {}", e.title, e.detail))
-            .collect();
-        return anyhow::anyhow!("App Store Connect API error ({code}): {}", msgs.join("; "));
+/// Failed App Store Connect API response.
+#[derive(Debug)]
+pub struct ApiError {
+    pub status: u16,
+    message: String,
+}
+
+impl std::fmt::Display for ApiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
     }
-    anyhow::anyhow!("App Store Connect API error ({code}): {body}")
+}
+
+impl std::error::Error for ApiError {}
+
+/// HTTP status of an App Store Connect API error in `err`, if it holds one.
+pub fn api_status(err: &anyhow::Error) -> Option<u16> {
+    err.downcast_ref::<ApiError>().map(|e| e.status)
+}
+
+fn api_error(code: u16, body: &str) -> anyhow::Error {
+    let message = match serde_json::from_str::<ApiErrors>(body) {
+        Ok(errs) => {
+            let msgs: Vec<String> = errs
+                .errors
+                .iter()
+                .map(|e| format!("{}: {}", e.title, e.detail))
+                .collect();
+            format!("App Store Connect API error ({code}): {}", msgs.join("; "))
+        },
+        Err(_) => format!("App Store Connect API error ({code}): {body}"),
+    };
+    ApiError {
+        status: code,
+        message,
+    }
+    .into()
 }
 
 impl AppStoreClient {
@@ -194,6 +221,13 @@ mod tests {
         assert!(msg.contains("(409)"), "got: {msg}");
         assert!(msg.contains("Invalid attribute"), "got: {msg}");
         assert!(msg.contains("bundle ID"), "got: {msg}");
+    }
+
+    #[test]
+    fn api_status_reads_the_status_through_context() {
+        let err = api_error(409, "UDID 00008409-0000").context("registering device");
+        assert_eq!(api_status(&err), Some(409));
+        assert_eq!(api_status(&anyhow::anyhow!("error (403)")), None);
     }
 
     #[test]

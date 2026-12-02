@@ -238,27 +238,53 @@ fn matching(accounts: &[Account], team_id: &str) -> Vec<usize> {
 }
 
 /// Account that belongs to `team_id`. Team caches are refreshed from Apple if
-/// no cache has the team. Fails if no account or several accounts have it.
+/// no cache has the team. Fails if no account or several accounts have it. The
+/// error for no account lists refresh failures.
 pub fn for_team(data: &StrudelData, apple_id: &AppleId, team_id: &str) -> Result<Account> {
-    let mut accounts = list(data)?;
+    select_for_team(list(data)?, team_id, |account| {
+        account.refresh_teams(apple_id).map(|_| ())
+    })
+}
+
+/// Account of `accounts` that belongs to `team_id`. `refresh` updates the team
+/// cache of an account. See [`for_team`].
+fn select_for_team(
+    mut accounts: Vec<Account>,
+    team_id: &str,
+    refresh: impl Fn(&Account) -> Result<()>,
+) -> Result<Account> {
     if accounts.is_empty() {
         return Err(not_signed_in());
     }
     let mut found = matching(&accounts, team_id);
+    let mut refresh_errors = Vec::new();
     if found.is_empty() {
         for account in &accounts {
             // An expired session fails here. The account is then not a match.
-            let _ = account.refresh_teams(apple_id);
+            // The error is reported only if no account matches.
+            if let Err(err) = refresh(account) {
+                refresh_errors.push(format!(
+                    "Could not refresh teams for {}: {err:#}",
+                    account.email
+                ));
+            }
         }
         found = matching(&accounts, team_id);
     }
     match found.as_slice() {
         [index] => Ok(accounts.swap_remove(*index)),
-        [] => bail!(
-            "No signed-in Apple ID has access to team {team_id}. Signed in: {}.\n\
-             Run `strudel login` with the Apple ID that belongs to the team.",
-            emails(&accounts)
-        ),
+        [] => {
+            let mut message = format!(
+                "No signed-in Apple ID has access to team {team_id}. Signed in: {}.\n\
+                 Run `strudel login` with the Apple ID that belongs to the team.",
+                emails(&accounts)
+            );
+            for line in &refresh_errors {
+                message.push('\n');
+                message.push_str(line);
+            }
+            bail!(message)
+        },
         _ => {
             let several: Vec<Account> = found.iter().map(|&i| accounts[i].clone()).collect();
             bail!(
@@ -413,6 +439,26 @@ mod tests {
         assert_eq!(matching(&accounts, "T1"), [0]);
         assert_eq!(matching(&accounts, "T2"), [0, 1]);
         assert!(matching(&accounts, "T9").is_empty());
+    }
+
+    #[test]
+    fn for_team_reports_refresh_errors_if_no_account_matches() {
+        let tmp = tempfile::tempdir().unwrap();
+        let data = data(tmp.path());
+        sign_in(&data, "a@example.com", &["T1"]);
+        let err = select_for_team(list(&data).unwrap(), "T9", |_| {
+            Err(anyhow::anyhow!("session expired"))
+        })
+        .unwrap_err()
+        .to_string();
+        assert!(
+            err.contains("No signed-in Apple ID has access to team T9"),
+            "{err}"
+        );
+        assert!(
+            err.contains("Could not refresh teams for a@example.com: session expired"),
+            "{err}"
+        );
     }
 
     #[test]

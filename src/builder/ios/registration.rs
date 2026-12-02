@@ -4,7 +4,7 @@ use anyhow::{Context, Result, bail};
 use clml::{cformat, cprintln};
 use serde::Deserialize;
 
-use crate::apple::appstore::AppStoreClient;
+use crate::apple::appstore::{AppStoreClient, api_status};
 use crate::apple::provisioning;
 use crate::builder::IosBuilder;
 use crate::config::{IosProvisioningBackend, Platform};
@@ -362,8 +362,8 @@ impl IosBuilder {
                     Ok(_) => {},
                     Err(e) => {
                         // A 409 means the device is already on the portal; treat as success.
-                        if !format!("{e}").contains("409") {
-                            if format!("{e}").contains("403") {
+                        if api_status(&e) != Some(409) {
+                            if api_status(&e) == Some(403) {
                                 cprintln!(
                                     "<red>error:</red> Insufficient permissions to register device {name} ({udid}). \
                                      Admin role is required to be able to register devices on the App Store Connect portal."

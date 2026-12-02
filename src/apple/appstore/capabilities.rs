@@ -5,7 +5,7 @@ use clml::cformat;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::client::AppStoreClient;
+use super::client::{AppStoreClient, api_status};
 use super::types::{Attrs, ListEnvelope};
 use crate::apple::capabilities::CapabilityType;
 
@@ -67,7 +67,7 @@ impl AppStoreClient {
         self.post_json::<_, Value>("/v1/bundleIdCapabilities", &body)
             .map(|_| ())
             .or_else(|e| {
-                if format!("{e}").contains("403") {
+                if api_status(&e) == Some(403) {
                     bail!(
                         "Insufficient permissions to enable capability {cap_type}. \
                          An API key with the Admin role is required to manage capabilities \

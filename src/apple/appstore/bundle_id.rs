@@ -3,7 +3,7 @@ use clml::cformat;
 use serde::Deserialize;
 use serde_json::json;
 
-use super::client::AppStoreClient;
+use super::client::{AppStoreClient, api_status};
 use super::types::{IdOnly, ListEnvelope, Resource, SingleEnvelope};
 use crate::config::Platform;
 
@@ -52,7 +52,7 @@ impl AppStoreClient {
             "<dim>Bundle ID not found, creating on App Store Connect...</dim>"
         ));
         self.post_json::<_, SingleEnvelope<IdOnly>>("/v1/bundleIds", &body).map(|resp| resp.data.id).or_else(|e| {
-            if format!("{e}").contains("403") {
+            if api_status(&e) == Some(403) {
                     bail!(
                         "Insufficient permissions to create bundle ID {bundle_id}. \
                          An API key with the Admin role is required to be able to manage bundle IDs on the App Store Connect portal. You can also create the bundle ID manually at https://developer.apple.com/account/resources/identifiers/list and run strudel again."

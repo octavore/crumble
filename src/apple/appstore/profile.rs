@@ -4,7 +4,7 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::client::AppStoreClient;
+use super::client::{AppStoreClient, api_status};
 use super::types::{ListEnvelope, Resource, SingleEnvelope};
 
 impl AppStoreClient {
@@ -74,7 +74,7 @@ impl AppStoreClient {
 
         let resp: SingleEnvelope<Resource<CreatedProfileAttrs>> =
             self.post_json("/v1/profiles", &body).or_else(|e| {
-                if format!("{e}").contains("403") {
+                if api_status(&e) == Some(403) {
                     bail!(
                         "Insufficient permissions to create provisioning profile. \
                          An API key with the Admin role is required to manage profiles on the \

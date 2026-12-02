@@ -6,5 +6,5 @@ mod devices;
 mod profile;
 mod types;
 
-pub use client::AppStoreClient;
+pub use client::{AppStoreClient, api_status};
 pub use types::PortalDevice;
