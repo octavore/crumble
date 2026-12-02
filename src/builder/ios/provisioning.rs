@@ -90,9 +90,10 @@ impl IosBuilder {
                 ));
             } else if self.dry_run {
                 self.echo(cformatdoc! {"
-                    <dim>[dry-run]</dim> Would fetch provisioning profile for {} via App Store Connect API
+                    <dim>[dry-run]</dim> Would fetch provisioning profile for {} via {}
                     <dim>[dry-run]</dim> Would write to {}",
                     target.bundle_id,
+                    self.backend_label(),
                     target.cache_path.display()
                 });
                 continue;
@@ -112,7 +113,7 @@ impl IosBuilder {
     /// Resolve the provisioning profile path of `target` for a device build.
     ///
     /// Uses the user-configured profile if set, the cached profile if
-    /// current, or auto-fetches via the App Store Connect API. A configured
+    /// current, or auto-fetches through the configured backend. A configured
     /// profile is checked locally and makes no network calls.
     pub(super) fn resolve_profile(
         &self,
@@ -146,15 +147,23 @@ impl IosBuilder {
 
         if self.dry_run {
             self.echo(cformat!(
-                "<dim>[dry-run]</dim> Would auto-fetch provisioning profile for {} \
-                 via App Store Connect API",
-                target.bundle_id
+                "<dim>[dry-run]</dim> Would auto-fetch provisioning profile for {} via {}",
+                target.bundle_id,
+                self.backend_label()
             ));
             return Ok(cached.clone());
         }
 
         self.auto_fetch_profile(target, &required.caps)?;
         Ok(cached.clone())
+    }
+
+    /// Service that profiles are fetched through, for dry-run output.
+    fn backend_label(&self) -> &'static str {
+        match self.ios.provisioning {
+            IosProvisioningBackend::Free => "Apple ID (free provisioning)",
+            IosProvisioningBackend::AppStoreConnect => "App Store Connect API",
+        }
     }
 
     /// Request for the cached development profile of `target`. The profile
