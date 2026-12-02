@@ -71,17 +71,31 @@ pub struct ExtensionSection {
     /// host app.
     pub entitlements_json_path: Option<PathBuf>,
 
-    /// Provisioning profile to embed as this extension's own
-    /// `Contents/embedded.provisionprofile`: a path, or `"auto"` to have
-    /// strudel create and cache one for the extension's bundle ID. Extensions
-    /// are sandboxed independently, so a capability enforced against a profile
-    /// needs one issued for this bundle ID - the host's doesn't cover it.
-    pub provisioning_profile: Option<ProvisioningProfileSetting>,
+    /// Provisioning settings of the extension bundle ID.
+    #[serde(default)]
+    pub provisioning: ExtensionProvisioning,
+
+    /// Key replaced by `provisioning.profile`. Read only to reject it with the
+    /// new spelling.
+    provisioning_profile: Option<toml::Value>,
 
     /// Discriminator (`kind = "..."`) plus the kind-specific fields. Internally
     /// tagged so the variant's fields sit flat alongside the common ones.
     #[serde(flatten)]
     pub kind: ExtensionKindConfig,
+}
+
+/// `provisioning` table of an `[[extensions]]` entry. Matches the `profile` key
+/// of the target `[provisioning]` section.
+#[derive(Debug, Default, Deserialize, Clone)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub struct ExtensionProvisioning {
+    /// Provisioning profile to embed as the extension's own profile. A path,
+    /// or `"auto"` to have strudel create and cache one for the extension
+    /// bundle ID. Extensions are sandboxed independently, so a capability
+    /// enforced against a profile needs one issued for this bundle ID. The
+    /// host profile does not cover it.
+    pub profile: Option<ProvisioningProfileSetting>,
 }
 
 impl ExtensionSection {
@@ -95,9 +109,17 @@ impl ExtensionSection {
             name,
             info_json_path,
             entitlements_json_path,
+            provisioning,
             provisioning_profile,
             kind,
         } = self;
+
+        if provisioning_profile.is_some() {
+            bail!(
+                "extension `{target_name}`: `provisioning_profile` was renamed to \
+                 `provisioning.profile`, matching `[provisioning] profile` of the target"
+            );
+        }
 
         let resolved_name = name.unwrap_or_else(|| target_name.clone());
 
@@ -113,7 +135,7 @@ impl ExtensionSection {
 
         let info_json_path = info_json_path.map(resolve);
 
-        let (provisioning_profile, manage_provisioning_profile) = match provisioning_profile {
+        let (provisioning_profile, manage_provisioning_profile) = match provisioning.profile {
             Some(p) => {
                 let (path, managed) = p.resolve(config_dir, source_dir, &bundle_id);
                 (Some(path), managed)
@@ -546,6 +568,46 @@ mod tests {
             principal_class = "Helper.Service"
         "#});
         assert!(err.is_err(), "xpc_service has no principal_class");
+    }
+
+    fn app_extension_with(line: &str) -> String {
+        format!(
+            "[app]\nname = \"X\"\nbundle_id = \"y\"\nversion = \"1\"\n\n\
+             [[extensions]]\nkind = \"app_extension\"\ntarget_name = \"Ext\"\n\
+             bundle_id = \"y.Ext\"\nextension_point_identifier = \"com.apple.FinderSync\"\n\
+             entitlements_json_path = \"e.json\"\n{line}\n"
+        )
+    }
+
+    #[test]
+    fn provisioning_profile_is_read_from_the_provisioning_table() {
+        let cfg = parse_build_config(&app_extension_with(
+            "provisioning.profile = \"profiles/Ext.provisionprofile\"",
+        ))
+        .unwrap();
+        let r = cfg.resolve(Path::new("/cfg"), None).unwrap();
+        let ext = &r.extensions[0];
+        assert_eq!(
+            ext.provisioning_profile,
+            Some(PathBuf::from("/cfg/profiles/Ext.provisionprofile"))
+        );
+        assert!(!ext.manage_provisioning_profile);
+    }
+
+    #[test]
+    fn old_provisioning_profile_key_names_the_new_key() {
+        let cfg =
+            parse_build_config(&app_extension_with("provisioning_profile = \"auto\"")).unwrap();
+        let err = cfg.resolve(Path::new("/cfg"), None).unwrap_err();
+        assert!(err.to_string().contains("`provisioning.profile`"), "{err}");
+    }
+
+    #[test]
+    fn extension_provisioning_rejects_other_keys() {
+        let err = parse_build_config(&app_extension_with(
+            "provisioning.capabilities = [\"HealthKit\"]",
+        ));
+        assert!(err.is_err());
     }
 
     #[test]

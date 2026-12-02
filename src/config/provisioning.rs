@@ -77,7 +77,7 @@ impl ProvisioningSection {
 /// The literal value that opts a bundle ID into strudel-managed provisioning.
 const AUTO: &str = "auto";
 
-/// A `provisioning_profile` value: either a path to a profile strudel embeds
+/// A `profile` value: either a path to a profile strudel embeds
 /// unchanged, or the literal `"auto"`, which makes strudel fetch a Developer ID
 /// profile for the bundle ID and cache it under `.strudel`.
 ///

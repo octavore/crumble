@@ -642,7 +642,7 @@ fn print_entitlements() {
           profile = "auto"
 
           [[extensions]]
-          provisioning_profile = "auto"   # per extension, for its own bundle ID
+          provisioning.profile = "auto"   # per extension, for its own bundle ID
         </>
         On <blue>strudel build</>, <blue>run</>, or <blue>release</>, strudel asks for confirmation, creates the
         profile via the App Store Connect API, and caches it at

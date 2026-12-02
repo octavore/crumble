@@ -1,4 +1,4 @@
-//! Local checks of a profile pinned by an explicit `provisioning_profile`
+//! Local checks of a profile pinned by an explicit `profile`
 //! path. These checks make no network calls.
 
 use std::path::Path;

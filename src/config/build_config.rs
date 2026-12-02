@@ -803,7 +803,7 @@ mod tests {
             target_name = "Ext"
             bundle_id = "com.example.x.ext"
             entitlements_json_path = "ext.json"
-            provisioning_profile = "auto"
+            provisioning.profile = "auto"
         "#})
         .unwrap();
         let r = cfg.resolve(Path::new("/cfg"), None).unwrap();
@@ -865,7 +865,7 @@ mod tests {
             target_name = "Ext"
             bundle_id = "com.example.x.ext"
             entitlements_json_path = "ext.json"
-            provisioning_profile = "auto"
+            provisioning.profile = "auto"
         "#})
         .unwrap();
         let r = cfg.resolve(Path::new("/cfg"), None).unwrap();
@@ -893,7 +893,7 @@ mod tests {
             target_name = "Ext"
             bundle_id = "com.example.x.ext"
             entitlements_json_path = "ext.json"
-            provisioning_profile = "profiles/Ext.mobileprovision"
+            provisioning.profile = "profiles/Ext.mobileprovision"
         "#})
         .unwrap();
         let r = cfg.resolve(Path::new("/cfg"), None).unwrap();

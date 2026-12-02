@@ -123,12 +123,12 @@ impl MacosBuilder {
         let interactive = self.interactive();
         if !interactive && strict {
             bail!(
-                "`provisioning_profile = \"auto\"` needs interactive confirmation and is unavailable in CI \
+                "`profile = \"auto\"` needs interactive confirmation and is unavailable in CI \
                  or without a terminal.\n\
                  Run `strudel profile fetch --out profiles` locally, commit the copied profiles, \
-                 and point each `provisioning_profile` at its file:{}\n\
-                 Or create a profile manually at {PROFILES_URL} and point \
-                 `provisioning_profile` at it.",
+                 and point `[provisioning] profile` (or an extension's \
+                 `provisioning.profile`) at each file:{}\n\
+                 Or create a profile manually at {PROFILES_URL} and point the setting at it.",
                 committed_profile_files(&stale)
             );
         }
@@ -221,7 +221,8 @@ impl MacosBuilder {
                     "Changes need interactive confirmation, which is unavailable in CI or \
                      without a terminal.\n\
                      Run `strudel profile fetch --out profiles` locally, commit the copied \
-                     profiles, and point each `provisioning_profile` at its file:{}",
+                     profiles, and point `[provisioning] profile` (or an extension's \
+                     `provisioning.profile`) at each file:{}",
                     committed_profile_files(stale)
                 )
             };
@@ -240,9 +241,9 @@ impl MacosBuilder {
         }
         if strict {
             bail!(
-                "Aborted: `provisioning_profile = \"auto\"` needs a profile strudel doesn't have \
-                 yet. Create one manually at {PROFILES_URL} and point \
-                 `provisioning_profile` at it, or re-run and confirm."
+                "Aborted: `profile = \"auto\"` needs a profile strudel doesn't have yet. Create \
+                 one manually at {PROFILES_URL} and point `[provisioning] profile` at it, or \
+                 re-run and confirm."
             );
         }
         warn_skipped(

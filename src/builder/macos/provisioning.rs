@@ -5,9 +5,9 @@
 //! exceptions, are enforced purely by the code signature. A few capabilities
 //! are the exception and are checked against an embedded profile even outside
 //! the Mac App Store, App Groups and Network Extensions being the two most
-//! commonly hit. Those projects set `provisioning_profile = "auto"` and let
-//! strudel create, cache, and refresh the profile. A bundle ID with no
-//! `provisioning_profile` embeds none.
+//! commonly hit. Those projects set `[provisioning] profile = "auto"`, or
+//! `provisioning.profile = "auto"` on an extension, and let strudel create,
+//! cache, and refresh the profile. A bundle ID with neither embeds none.
 //!
 //! The signing identity decides the profile type. A Developer ID identity gets
 //! a `MAC_APP_DIRECT` profile. An Apple Development or Mac Developer identity
@@ -39,7 +39,7 @@ use crate::paths::managed_profile_path;
 /// Why strudel manages the profile of a bundle ID.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ManagedBy {
-    /// `provisioning_profile = "auto"`. Failures are errors.
+    /// `profile = "auto"`. Failures are errors.
     Config,
     /// `strudel profile fetch --out` for a bundle ID with no profile
     /// configured. Failures are errors.
@@ -54,7 +54,7 @@ struct ManagedProfile {
 
 impl MacosBuilder {
     /// Create or refresh the Developer ID provisioning profile for every
-    /// bundle ID configured with `provisioning_profile = "auto"`. Profiles are
+    /// bundle ID configured with `profile = "auto"`. Profiles are
     /// cached at
     /// `.strudel/<bundle_id>.provisionprofile`. Extensions are also
     /// supported, using their own bundle IDs.
@@ -83,7 +83,7 @@ impl MacosBuilder {
 
     /// Fetches Developer ID provisioning profiles for a macOS target. With no
     /// `out`, only covers bundle IDs configured with
-    /// `provisioning_profile = "auto"`. With `out`, fetches for every bundle
+    /// `profile = "auto"`. With `out`, fetches for every bundle
     /// ID (host and extensions) that isn't already pinned to an explicit
     /// profile path, and copies each fetched profile into that directory.
     /// `force` recreates profiles even when the cached copies are current.
@@ -100,8 +100,8 @@ impl MacosBuilder {
         let profiles = self.apply_profile_kind(profiles)?;
         if profiles.is_empty() && enable_only_targets(&targets, &profiles).is_empty() {
             self.note(cformat!(
-                "<dim>No managed provisioning profiles for {}: `provisioning_profile` isn't set \
-                 to \"auto\" on the app or any extension.</dim>",
+                "<dim>No managed provisioning profiles for {}: `[provisioning] profile` isn't \
+                 set to \"auto\", and no extension sets `provisioning.profile = \"auto\"`.</dim>",
                 self.cfg.app_name
             ));
             return Ok(());
@@ -121,7 +121,7 @@ impl MacosBuilder {
     }
 
     /// Profile of every bundle ID configured with
-    /// `provisioning_profile = "auto"`, host first.
+    /// `profile = "auto"`, host first.
     fn managed_profiles(&self, targets: &[Target]) -> Vec<ManagedProfile> {
         let managed_by = |_: &str, configured: Option<&Path>, manage: bool| match configured {
             Some(path) if manage => Some((path.to_path_buf(), ManagedBy::Config)),
@@ -132,9 +132,9 @@ impl MacosBuilder {
 
     /// Profile of every bundle ID (host and extensions) that could have a
     /// Developer ID profile fetched for it, skipping any that already point at
-    /// an explicit (non-`"auto"`) `provisioning_profile` path. Used only by
+    /// an explicit (non-`"auto"`) `profile` path. Used only by
     /// `strudel profile fetch --out`, an ad hoc fetch whose result is meant to
-    /// be committed and pinned via an explicit `provisioning_profile` path
+    /// be committed and pinned via an explicit `profile` path
     /// rather than left on `"auto"`.
     fn all_profiles(&self, targets: &[Target]) -> Vec<ManagedProfile> {
         let managed_by = |bundle_id: &str, configured: Option<&Path>, manage: bool| {
@@ -194,11 +194,12 @@ impl MacosBuilder {
     fn require_signing_identity(&self) -> Result<()> {
         if !self.is_signed() {
             bail!(
-                "`provisioning_profile = \"auto\"` needs a signing identity (Developer ID \
-                 Application, Apple Development, or Mac Developer), but none is configured, so \
-                 this build would be signed ad-hoc.\n\
-                 Set `apple.identity` in strudel.toml (or APPLE_SIGNING_IDENTITY), or remove \
-                 `provisioning_profile` for an unsigned local build. See `strudel help signing`."
+                "`profile = \"auto\"` needs a signing identity (Developer ID Application, Apple \
+                 Development, or Mac Developer), but none is configured, so this build would be \
+                 signed ad-hoc.\n\
+                 Set `identity` in the [apple] section of strudel.toml (or \
+                 APPLE_SIGNING_IDENTITY), or remove `[provisioning] profile` for an unsigned \
+                 local build. See `strudel help signing`."
             );
         }
         Ok(())

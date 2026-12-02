@@ -476,9 +476,9 @@ An array of zero or more extensions embedded in the host app. Each entry produce
 | `name`                   | string | value of `target_name` | Display name (`CFBundleName` / `CFBundleDisplayName`) and bundle directory name                              |
 | `entitlements_json_path` | string | *(required)*           | JSON entitlements; each extension is signed with its own, separate from the host. Optional for `xpc_service` |
 | `info_json_path`         | string | *(none)*               | Extra `Info.plist` keys merged with strudel's auto-injected ones                                             |
-| `provisioning_profile`   | string | *(none)*               | Profile for this extension's bundle ID; a path or `"auto"` (macOS), like the target's                        |
+| `provisioning.profile`   | string | *(none)*               | Profile for this extension's bundle ID; a path or `"auto"` (macOS), like the target's                        |
 
-`[[extensions]]` are not built for iOS targets yet.
+iOS targets support only `kind = "app_extension"`. See [iOS extensions](#ios-extensions).
 
 **`safari_web_extension`-specific fields:**
 
@@ -773,7 +773,7 @@ For an AutoFill credential provider, `autofill/entitlements.json` enables the ca
 
 The principal class subclasses `ASCredentialProviderViewController`.
 
-Each extension has its own bundle ID, so it gets its own provisioning profile, fetched by the same backend as the host (`[provisioning] backend`) and cached at `.strudel/<extension bundle_id>.mobileprovision`. `strudel profile fetch` fetches the host and extension profiles. To pin an extension's profile, set `provisioning_profile` to a path in its `[[extensions]]` entry. Every extension counts toward the 10 App ID limit of free provisioning.
+Each extension has its own bundle ID, so it gets its own provisioning profile, fetched by the same backend as the host (`[provisioning] backend`) and cached at `.strudel/<extension bundle_id>.mobileprovision`. `strudel profile fetch` fetches the host and extension profiles. To pin an extension's profile, set `provisioning.profile` to a path in its `[[extensions]]` entry. Every extension counts toward the 10 App ID limit of free provisioning.
 
 strudel signs the embedded libraries, then each extension with its own profile's entitlements, then the host app. Simulator builds are signed ad-hoc, extensions first.
 
@@ -880,7 +880,7 @@ When a bundle embeds a provisioning profile, strudel copies `com.apple.applicati
 
 #### macOS provisioning profiles
 
-Most Developer ID apps need no provisioning profile. A few capabilities, such as App Groups and Network Extensions, are checked against an embedded profile even outside the Mac App Store. For these, set `profile = "auto"` in `[provisioning]` (or in a `[[target]]`'s `provisioning` table), or `provisioning_profile = "auto"` on an `[[extensions]]` entry:
+Most Developer ID apps need no provisioning profile. A few capabilities, such as App Groups and Network Extensions, are checked against an embedded profile even outside the Mac App Store. For these, set `profile = "auto"` in `[provisioning]` (or in a `[[target]]`'s `provisioning` table), or `provisioning.profile = "auto"` on an `[[extensions]]` entry:
 
 ```toml
 [provisioning]
@@ -1216,7 +1216,7 @@ bundle_id              = "com.example.myapp.NetworkExtension"
 system_extension_type  = "network_extension"   # or "endpoint_security"
 entitlements_json_path = "netext/entitlements.json"
 info_json_path         = "netext/info.json"
-provisioning_profile   = "auto"
+provisioning.profile   = "auto"
 ```
 
 | `system_extension_type` | `NSExtensionPointIdentifier`                     |
@@ -1229,7 +1229,7 @@ provisioning_profile   = "auto"
 - The host app needs `com.apple.developer.system-extension.install`.
 - A Network Extension needs `com.apple.developer.networking.networkextension`; an Endpoint Security client needs `com.apple.developer.endpoint-security.client`.
 
-These are checked against an embedded provisioning profile, so set `profile` in `[provisioning]` and `provisioning_profile` on the extension; see [macOS provisioning profiles](#macos-provisioning-profiles). A Developer ID profile grants the `-systemextension` form of Network Extension provider values (e.g. `"app-proxy-provider-systemextension"`), not the plain form. If launch fails with `AppleMobileFileIntegrityError -413 "No matching profile found"`, decode the profile with `security cms -D -i .strudel/<bundle_id>.provisionprofile` and use exactly the values it lists.
+These are checked against an embedded provisioning profile, so set `profile` in `[provisioning]` and `provisioning.profile` on the extension; see [macOS provisioning profiles](#macos-provisioning-profiles). A Developer ID profile grants the `-systemextension` form of Network Extension provider values (e.g. `"app-proxy-provider-systemextension"`), not the plain form. If launch fails with `AppleMobileFileIntegrityError -413 "No matching profile found"`, decode the profile with `security cms -D -i .strudel/<bundle_id>.provisionprofile` and use exactly the values it lists.
 
 #### Network Extension `Info.plist` keys
 

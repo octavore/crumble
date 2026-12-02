@@ -354,7 +354,7 @@ pub struct ResolvedExtension {
     /// Provisioning profile to embed as this extension's own
     /// `Contents/embedded.provisionprofile`, if configured.
     pub provisioning_profile: Option<PathBuf>,
-    /// `provisioning_profile = "auto"` on this extension. See
+    /// `profile = "auto"` on this extension. See
     /// [`crate::builder::MacosBuilder::ensure_profiles`].
     pub manage_provisioning_profile: bool,
     /// Required for [`ExtensionKind::SafariWebExtension`]; the directory whose

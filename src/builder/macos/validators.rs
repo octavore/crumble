@@ -205,7 +205,7 @@ impl MacosBuilder {
                 let setting = if bundle_id == self.cfg.bundle_id {
                     "`profile` in `[provisioning]`".to_string()
                 } else {
-                    format!("`provisioning_profile` in the `[[extensions]]` entry for {bundle_id}")
+                    format!("`provisioning.profile` in the `[[extensions]]` entry for {bundle_id}")
                 };
                 format!(
                     "It's pinned via {setting} in strudel.toml. Issue a new profile for this \

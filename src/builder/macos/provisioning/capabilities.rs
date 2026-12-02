@@ -31,7 +31,7 @@ pub(super) struct Target {
     pub required: RequiredCapabilities,
     /// Config key and files that list the capabilities.
     pub config_location: String,
-    /// Profile pinned by an explicit `provisioning_profile` path.
+    /// Profile pinned by an explicit `profile` path.
     pub pinned: Option<PathBuf>,
 }
 
@@ -68,8 +68,8 @@ impl MacosBuilder {
         !self.ci && std::io::stdin().is_terminal()
     }
 
-    /// Build is signed with a Developer ID identity, either named in the
-    /// config or imported from `APPLE_CERTIFICATE`.
+    /// Build is signed with an identity, either named in the config or
+    /// imported from `APPLE_CERTIFICATE`.
     pub(super) fn is_signed(&self) -> bool {
         !self.cfg.sign_identity.is_empty() || self.cfg.signing_cert().is_some()
     }
@@ -92,7 +92,7 @@ impl MacosBuilder {
     }
 
     /// Warn about capabilities that may need a profile on a bundle ID with no
-    /// `provisioning_profile`.
+    /// `profile`.
     fn warn_if_no_profile(&self, targets: &[Target]) {
         let lines: String = targets
             .iter()

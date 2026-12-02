@@ -23,7 +23,7 @@ pub(super) struct ProfileTarget {
     pub bundle_id: String,
     /// Where the managed profile is cached.
     pub cache_path: PathBuf,
-    /// Profile pinned by an explicit `provisioning_profile` path.
+    /// Profile pinned by an explicit `profile` path.
     pub pinned: Option<PathBuf>,
     pub entitlements_json_path: Option<PathBuf>,
     /// `capabilities` names of the target. Only the host has these.
@@ -61,8 +61,9 @@ impl IosBuilder {
     ///
     /// `out`, when given, also copies the fetched profiles into that
     /// directory. `.strudel` is gitignored, so this is how a profile ends up
-    /// somewhere trackable: commit the copy, then point `provisioning_profile`
-    /// at it directly for environments that can't run the interactive fetch.
+    /// somewhere trackable: commit the copy, then point `[provisioning]
+    /// profile` at it directly for environments that can't run the
+    /// interactive fetch.
     pub fn profile_fetch(&self, force: bool, out: Option<&Path>) -> Result<()> {
         let device_set = DeviceSet::load_for(&self.paths.devices_toml, Platform::Ios)?;
         let udids = device_set.udids();
@@ -194,8 +195,8 @@ impl IosBuilder {
         };
         report_pinned_findings(
             check_pinned_profile(path, &expect, None),
-            "Remove `provisioning_profile` from strudel.toml to let strudel manage the profile \
-             automatically.",
+            "Remove `[provisioning] profile` (or the extension's `provisioning.profile`) from \
+             strudel.toml to let strudel manage the profile automatically.",
         )
     }
 
