@@ -832,7 +832,7 @@ strudel icloud-containers link [--team <id>] [--target <id>]
 
 Without `--team`, the commands use `team_id` from the `[apple]` section of `strudel.toml`, and fail if it is unset. The team id picks the signed-in Apple ID that owns the team. Run `strudel login` once per Apple ID.
 
-- Containers need an Apple ID session from `strudel login`. An App Store Connect API key cannot manage them. Paid teams use the session only for these commands, and builds never read it.
+- Containers need an Apple ID session from `strudel login`. An App Store Connect API key cannot manage them. Builds read the session only if `backend = "free"`.
 - Containers need a paid Apple Developer Program team. Free and personal teams cannot use them.
 - Apple does not document these endpoints. Listing is verified. The create and associate requests are not, and association is not verified for macOS App IDs.
 

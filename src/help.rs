@@ -751,8 +751,8 @@ fn print_entitlements() {
 
         Requirements:
           - An Apple ID session from `strudel login`, for the account that owns the
-            team. An App Store Connect API key cannot manage containers. Paid teams
-            use the session only for these commands. Builds never read it.
+            team. An App Store Connect API key cannot manage containers. Builds
+            read the session only if `backend = "free"`.
           - A paid Apple Developer Program team. Free and personal teams cannot use
             containers.
 

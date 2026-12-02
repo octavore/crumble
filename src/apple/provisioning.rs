@@ -56,36 +56,12 @@ pub fn login(apple_id_email: Option<String>) -> Result<()> {
         Err(e) => cprintln!("<yellow>Could not list teams: {e:#}</yellow>"),
     }
     cprintln!(
-        "<dim>Free provisioning: 7-day profiles, max 3 devices, max 10 App IDs.\n\
-         For unlimited, use a paid account + App Store Connect.\n\
-         Paid teams use the session only for `strudel icloud-containers`.</dim>"
+        "<dim>Free provisioning allows 7-day profiles, 3 devices, and 10 App IDs.\n\
+         Paid accounts have no such limits and sign through App Store Connect.\n\
+         Builds use the session only if `backend = \"free\"`. `strudel icloud-containers` \
+         always uses it.</dim>"
     );
-    nudge_device_registration(&apple_id, &session);
     Ok(())
-}
-
-/// After a successful sign-in, check whether the account's team has any
-/// devices registered on the Apple developer portal, and if not, point at
-/// `strudel devices add`. Best-effort: a network/auth error here
-/// shouldn't fail `login` itself, since sign-in already succeeded.
-fn nudge_device_registration(apple_id: &AppleId, session: &Session) {
-    let result = pick_team(apple_id, session, "").and_then(|team| {
-        apple_id
-            .list_devices(session, &team.id)
-            .with_context(|| format!("listing devices for team {}", team.name))
-    });
-    match result {
-        Ok(devices) if devices.is_empty() => {
-            cprintln!(
-                "<dim>No devices registered on this account yet. Run \
-                 `strudel devices add` to register your device(s).</dim>"
-            );
-        },
-        Ok(_) => {},
-        Err(e) => {
-            cprintln!("<yellow>Could not check registered devices: {e}</yellow>");
-        },
-    }
 }
 
 /// Clear the session and cached credentials of one account. A picker chooses
