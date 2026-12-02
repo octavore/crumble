@@ -741,11 +741,14 @@ fn print_entitlements() {
 
         `link` links the `containers` of each selected target to its App ID, and keeps
         the containers the App ID has. If a configured container does not exist, it
-        stops and prints the `create` command to run. If the iCloud capability is off
-        for the App ID, it offers to enable it. If `capabilities` in strudel.toml does
-        not list iCloud, it offers to add it. Both offers need a terminal.
-        `link --dry-run` reports whether the App ID exists, whether iCloud is enabled,
-        and how many containers would be linked. It sends only read requests.
+        stops and prints the `create` command to run. It does not create App IDs. If
+        the App ID does not exist, it stops. Register the bundle ID on the developer
+        portal, or run `strudel profile fetch` if strudel manages the profile. If the
+        iCloud capability is off for the App ID, it offers to enable it. If
+        `capabilities` in strudel.toml does not list iCloud, it offers to add it. Both
+        offers need a terminal. `link --dry-run` reports whether the App ID exists,
+        whether iCloud is enabled, and how many containers would be linked. It sends
+        only read requests.
 
         `--team` is the team id. Without it, the commands use `team_id` from the
         `[apple]` section of strudel.toml. Without either, they fail. The team id picks

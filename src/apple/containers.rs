@@ -3,7 +3,7 @@
 //! Only `strudel icloud-containers create` creates containers, and only
 //! `strudel icloud-containers link` links them to App IDs. Builds do not do
 //! either. NOTE: Containers cannot be deleted, thus creating a container will
-//! require user confirmation.
+//! require user confirmation. `link` does not create App IDs.
 //!
 //! Container commands use the Apple ID session of the account that owns the
 //! team, because an App Store Connect API key cannot manage containers.
@@ -15,12 +15,15 @@ use std::io::IsTerminal;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use appleid::{AppIdPlatform, AppleId, CloudContainer, Session, Team, TeamNotEligible};
+use appleid::{
+    AppIdInspection, AppIdPlatform, AppleId, CloudContainer, Session, Team, TeamNotEligible,
+};
 use clml::cprintln;
 use indoc::formatdoc;
 
 use crate::apple::provisioning::get_apple_id;
 use crate::apple::{accounts, capabilities};
+use crate::builder::profile::IDENTIFIERS_URL;
 use crate::cli::helpers::all_or_named;
 use crate::config::{self, Platform, ResolvedConfig};
 use crate::paths::StrudelData;
@@ -380,31 +383,46 @@ fn connect_target(
     Ok((ctx, ids))
 }
 
-/// Report what `link` would change for a target. Sends only read requests.
-fn inspect_target(cfg: &ResolvedConfig, team_flag: Option<&str>) -> Result<()> {
-    let (ctx, ids) = connect_target(cfg, team_flag)?;
+/// Compare the App ID of a target with the iCloud feature and the container
+/// ids `ids`. Read-only.
+fn inspect(ctx: &Connection, cfg: &ResolvedConfig, ids: &[String]) -> Result<AppIdInspection> {
     let bundle_id = cfg.bundle_id.as_str();
-    let platform = app_id_platform(cfg);
-
     let (code, value) = icloud_feature()?;
-    let report = ctx
-        .apple_id
+    ctx.apple_id
         .inspect_app_id(
             &ctx.session,
-            platform,
+            app_id_platform(cfg),
             &ctx.team.id,
             bundle_id,
             &[(code, value)],
-            &ids,
+            ids,
         )
-        .with_context(|| format!("checking the App ID of {bundle_id}"))?;
+        .with_context(|| format!("checking the App ID of {bundle_id}"))
+}
 
-    let kind = cfg.target_platform.platform().label();
-    if !report.exists {
-        cprintln!("<yellow>No {kind} App ID for {bundle_id}.</yellow> It would be created.");
+/// Message for a target whose App ID does not exist on `team`.
+fn no_app_id_message(cfg: &ResolvedConfig, team: &Team) -> String {
+    format!(
+        "No {} App ID for {} on team {}.\n\
+         `link` does not create App IDs. Register the bundle ID at {IDENTIFIERS_URL}, or run \
+         `strudel profile fetch` if strudel manages the profile. Then run `strudel \
+         icloud-containers link` again.",
+        cfg.target_platform.platform().label(),
+        cfg.bundle_id,
+        team_label(team)
+    )
+}
+
+/// Report what `link` would change for a target. Sends only read requests.
+fn inspect_target(cfg: &ResolvedConfig, team_flag: Option<&str>) -> Result<()> {
+    let (ctx, ids) = connect_target(cfg, team_flag)?;
+    let report = inspect(&ctx, cfg, &ids)?;
+    if report.app_id_id.is_none() {
+        cprintln!("<yellow>{}</yellow>", no_app_id_message(cfg, &ctx.team));
+        return Ok(());
     }
     if !report.missing_features.is_empty() {
-        cprintln!("iCloud is off. It would be enabled.");
+        cprintln!("iCloud is off. Would offer to enable it.");
     }
     if report.unlinked_container_ids.is_empty() {
         cprintln!("<dim>All containers are linked.</dim>");
@@ -428,31 +446,23 @@ fn link_target(
 ) -> Result<()> {
     let (ctx, ids) = connect_target(cfg, team_flag)?;
     let bundle_id = cfg.bundle_id.as_str();
-    let platform = app_id_platform(cfg);
 
-    let (code, value) = icloud_feature()?;
-    let missing = ctx
-        .apple_id
-        .missing_app_id_features(
-            &ctx.session,
-            platform,
-            &ctx.team.id,
-            bundle_id,
-            &[(code, value)],
-        )
-        .with_context(|| format!("checking the App ID of {bundle_id}"))?;
-    if !missing.is_empty() {
-        enable_icloud(&ctx, cfg, interactive)?;
+    let report = inspect(&ctx, cfg, &ids)?;
+    let Some(app_id_id) = report.app_id_id.as_deref() else {
+        bail!(no_app_id_message(cfg, &ctx.team));
+    };
+    if !report.missing_features.is_empty() {
+        enable_icloud(&ctx, cfg, app_id_id, interactive)?;
     }
 
     let changed = ctx
         .apple_id
-        .ensure_cloud_containers(
+        .associate_cloud_containers(
             &ctx.session,
-            platform,
+            app_id_platform(cfg),
             &ctx.team.id,
-            bundle_id,
-            &cfg.app_name,
+            app_id_id,
+            &report.linked_container_ids,
             &ids,
         )
         .map_err(|err| explain_associate_error(err, bundle_id))?;
@@ -466,8 +476,13 @@ fn link_target(
     offer_config_capability(config, cfg, interactive)
 }
 
-/// Enable the iCloud capability on the App ID after confirmation.
-fn enable_icloud(ctx: &Connection, cfg: &ResolvedConfig, interactive: bool) -> Result<()> {
+/// Enable the iCloud capability on the App ID `app_id_id` after confirmation.
+fn enable_icloud(
+    ctx: &Connection,
+    cfg: &ResolvedConfig,
+    app_id_id: &str,
+    interactive: bool,
+) -> Result<()> {
     let bundle_id = cfg.bundle_id.as_str();
     if !interactive {
         bail!(
@@ -485,12 +500,11 @@ fn enable_icloud(ctx: &Connection, cfg: &ResolvedConfig, interactive: bool) -> R
     }
     let (code, value) = icloud_feature()?;
     ctx.apple_id
-        .ensure_capabilities(
+        .enable_app_id_features(
             &ctx.session,
             app_id_platform(cfg),
             &ctx.team.id,
-            bundle_id,
-            &cfg.app_name,
+            app_id_id,
             &[(code, value)],
         )
         .with_context(|| format!("enabling iCloud on {bundle_id}"))?;

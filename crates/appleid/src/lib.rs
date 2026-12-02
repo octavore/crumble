@@ -148,18 +148,22 @@ impl AppleId {
             .ensure_capabilities(platform, team_id, bundle_id, name, features)
     }
 
-    /// Codes of the features in `features` that are not enabled on the App ID
-    /// of `bundle_id`. All of them if the App ID does not exist. Read-only.
-    pub fn missing_app_id_features(
+    /// Enable `features` on the App ID `app_id_id`, from
+    /// [`AppIdInspection::app_id_id`]. Sends the update even if the features
+    /// are already enabled.
+    ///
+    /// Experimental. Apple does not document the underlying `updateAppId`
+    /// action.
+    pub fn enable_app_id_features(
         &self,
         session: &Session,
         platform: AppIdPlatform,
         team_id: &str,
-        bundle_id: &str,
+        app_id_id: &str,
         features: &[(&str, &str)],
-    ) -> Result<Vec<String>> {
+    ) -> Result<()> {
         dev_services::DevServicesClient::new(&self.agent, &self.anisette, session)
-            .missing_app_id_features(platform, team_id, bundle_id, features)
+            .enable_app_id_features(platform, team_id, app_id_id, features)
     }
 
     /// Compare the App ID of `bundle_id` with the wanted features and
@@ -210,25 +214,26 @@ impl AppleId {
             .create_cloud_container(team_id, identifier, name)
     }
 
-    /// Ensure the App ID for `bundle_id` exists, then associate containers
-    /// with it, keeping the containers it already has. `container_ids` are
+    /// Associate containers with the App ID `app_id_id`, keeping the
+    /// containers it already has. `linked` are the associated container ids
+    /// from [`AppIdInspection::linked_container_ids`]. `container_ids` are
     /// [`CloudContainer::id`] values.
     ///
     /// Returns true if the App ID was updated.
     ///
     /// Experimental. Apple does not document the action. See
     /// `DevServicesClient::associate_cloud_containers`.
-    pub fn ensure_cloud_containers(
+    pub fn associate_cloud_containers(
         &self,
         session: &Session,
         platform: AppIdPlatform,
         team_id: &str,
-        bundle_id: &str,
-        name: &str,
+        app_id_id: &str,
+        linked: &[String],
         container_ids: &[String],
     ) -> Result<bool> {
         dev_services::DevServicesClient::new(&self.agent, &self.anisette, session)
-            .ensure_cloud_containers(platform, team_id, bundle_id, name, container_ids)
+            .associate_cloud_containers(platform, team_id, app_id_id, linked, container_ids)
     }
 
     /// Generate a new RSA keypair and CSR, submit to Apple, and download the

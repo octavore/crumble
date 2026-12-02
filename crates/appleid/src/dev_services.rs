@@ -34,10 +34,13 @@ impl AppIdPlatform {
 /// Differences between an App ID and the wanted features and containers.
 #[derive(Debug, Clone)]
 pub struct AppIdInspection {
-    /// False if the team has no App ID for the bundle ID on this platform.
-    pub exists: bool,
+    /// Portal id of the App ID. `None` if the team has no App ID for the
+    /// bundle ID on this platform.
+    pub app_id_id: Option<String>,
     /// Codes of wanted features that are not enabled.
     pub missing_features: Vec<String>,
+    /// Ids of the containers associated with the App ID.
+    pub linked_container_ids: Vec<String>,
     /// Wanted container ids that are not associated.
     pub unlinked_container_ids: Vec<String>,
 }
@@ -403,25 +406,6 @@ impl<'a> DevServicesClient<'a> {
         Ok(resp.app_ids.into_iter().find(|a| a.identifier == bundle_id))
     }
 
-    /// Codes of the features in `features` that are not enabled on the App ID
-    /// of `bundle_id`. All of them if the App ID does not exist. Read-only.
-    pub fn missing_app_id_features(
-        &self,
-        platform: AppIdPlatform,
-        team_id: &str,
-        bundle_id: &str,
-        features: &[(&str, &str)],
-    ) -> Result<Vec<String>> {
-        let missing = match self.find_app_id_entry(platform, team_id, bundle_id)? {
-            Some(entry) => missing_features(&entry.features, features),
-            None => features.to_vec(),
-        };
-        Ok(missing
-            .into_iter()
-            .map(|(code, _)| code.to_string())
-            .collect())
-    }
-
     /// Compare an App ID with the wanted features and containers. Read-only.
     ///
     /// Sends no create or update action. Container associations are read only
@@ -436,23 +420,26 @@ impl<'a> DevServicesClient<'a> {
     ) -> Result<AppIdInspection> {
         let Some(entry) = self.find_app_id_entry(platform, team_id, bundle_id)? else {
             return Ok(AppIdInspection {
-                exists: false,
+                app_id_id: None,
                 missing_features: features.iter().map(|(c, _)| c.to_string()).collect(),
+                linked_container_ids: Vec::new(),
                 unlinked_container_ids: container_ids.to_vec(),
             });
         };
-        let current = self.list_app_containers(team_id, platform.slug(), &entry.app_id_id)?;
+        let linked = self.list_app_containers(platform, team_id, &entry.app_id_id)?;
+        let unlinked = container_ids
+            .iter()
+            .filter(|id| !linked.contains(id))
+            .cloned()
+            .collect();
         Ok(AppIdInspection {
-            exists: true,
             missing_features: missing_features(&entry.features, features)
                 .into_iter()
                 .map(|(code, _)| code.to_string())
                 .collect(),
-            unlinked_container_ids: container_ids
-                .iter()
-                .filter(|id| !current.contains(id))
-                .cloned()
-                .collect(),
+            app_id_id: Some(entry.app_id_id),
+            linked_container_ids: linked,
+            unlinked_container_ids: unlinked,
         })
     }
 
@@ -505,11 +492,24 @@ impl<'a> DevServicesClient<'a> {
         if missing.is_empty() {
             return Ok(false);
         }
+        self.enable_app_id_features(platform, team_id, &entry.app_id_id, &missing)?;
+        Ok(true)
+    }
+
+    /// Enable `features` on the App ID `app_id_id`. Sends `updateAppId` even if
+    /// the features are already enabled. See [`Self::ensure_capabilities`].
+    pub fn enable_app_id_features(
+        &self,
+        platform: AppIdPlatform,
+        team_id: &str,
+        app_id_id: &str,
+        features: &[(&str, &str)],
+    ) -> Result<()> {
         self.post(
             &format!("{}/updateAppId", platform.slug()),
-            update_app_id_body(team_id, &entry.app_id_id, &missing),
+            update_app_id_body(team_id, app_id_id, features),
         )?;
-        Ok(true)
+        Ok(())
     }
 
     /// List every iCloud container on the team, visible to the session.
@@ -542,19 +542,18 @@ impl<'a> DevServicesClient<'a> {
         }
     }
 
-    /// Ids of the containers associated with an App ID. `platform` is `ios`
-    /// or `mac`.
+    /// Ids of the containers associated with an App ID.
     ///
     /// Read-only. A dict with only a `bundle` key is treated as no
     /// association.
     pub fn list_app_containers(
         &self,
+        platform: AppIdPlatform,
         team_id: &str,
-        platform: &str,
         app_id_id: &str,
     ) -> Result<Vec<String>> {
         let resp: ListAppContainersResponse = parse(self.post(
-            &format!("{platform}/listCurrentContainersForAppId"),
+            &format!("{}/listCurrentContainersForAppId", platform.slug()),
             ListAppContainersBody {
                 team_id: team_id.into(),
                 app_id_id: app_id_id.into(),
@@ -588,8 +587,9 @@ impl<'a> DevServicesClient<'a> {
     }
 
     /// Associate containers with an App ID, keeping the containers that are
-    /// already associated. `container_ids` are container ids from
-    /// [`CloudContainer::id`].
+    /// already associated. `linked` are the container ids associated now, as
+    /// returned by [`Self::list_app_containers`]. `container_ids` are
+    /// container ids from [`CloudContainer::id`].
     ///
     /// Returns true if the associate action was sent. It is skipped if every
     /// container is already associated.
@@ -603,11 +603,11 @@ impl<'a> DevServicesClient<'a> {
         platform: AppIdPlatform,
         team_id: &str,
         app_id_id: &str,
+        linked: &[String],
         container_ids: &[String],
     ) -> Result<bool> {
-        let current = self.list_app_containers(team_id, platform.slug(), app_id_id)?;
-        let all = container_union(&current, container_ids);
-        if all.len() == current.len() {
+        let all = container_union(linked, container_ids);
+        if all.len() == linked.len() {
             return Ok(false);
         }
         self.post(
@@ -619,23 +619,6 @@ impl<'a> DevServicesClient<'a> {
             },
         )?;
         Ok(true)
-    }
-
-    /// Ensure the App ID for `bundle_id` exists, then associate containers
-    /// with it. See [`Self::associate_cloud_containers`].
-    pub fn ensure_cloud_containers(
-        &self,
-        platform: AppIdPlatform,
-        team_id: &str,
-        bundle_id: &str,
-        name: &str,
-        container_ids: &[String],
-    ) -> Result<bool> {
-        if container_ids.is_empty() {
-            return Ok(false);
-        }
-        let app_id_id = self.ensure_app_id(platform, team_id, bundle_id, name)?;
-        self.associate_cloud_containers(platform, team_id, &app_id_id, container_ids)
     }
 
     // Generates a keypair + CSR internally, submits to Apple, returns DER cert +
