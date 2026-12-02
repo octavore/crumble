@@ -803,7 +803,7 @@ provisioning.capabilities = ["Push Notifications", "HealthKit"]
 #### When strudel changes the portal
 
 - **iOS** (`app_store_connect` backend): capabilities are enabled during profile fetch, after the bundle ID is found or created. strudel prints each change and does not ask first.
-- **macOS**: strudel plans capabilities and profiles together. It lists every change for each bundle ID and asks once before it calls App Store Connect. A build whose managed profiles are all current and grant the required entitlements makes no calls. `strudel profile fetch` runs the same step as `strudel build`.
+- **macOS**: strudel plans capabilities and profiles together. It lists every change for each bundle ID and asks once before it calls App Store Connect. A build whose managed profiles are all current and grant the required entitlements makes no calls. An unsigned build does not check capabilities on bundle IDs without a profile. `strudel profile fetch` runs the same step as `strudel build`.
 
 On macOS, a profile is embedded only if `[provisioning] profile` is set. A bundle ID with a capability that may need a profile and no `profile` gets a warning. Set it to a profile path, or to `"auto"` to let strudel manage the profile.
 

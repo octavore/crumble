@@ -344,6 +344,19 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn unsigned_build_skips_capability_checks() {
+        let (mut cfg, _dir) = config(APP_GROUPS);
+        set_credentials(&mut cfg);
+        let b = builder(cfg, false, true);
+        let targets = b.capability_targets().unwrap();
+        assert!(b.enable_only_targets(&targets, &[]).is_empty());
+
+        // A client would fail here. The API key file does not exist.
+        let skipped = b.provision(false, &targets, &[]).unwrap();
+        assert!(skipped.is_empty());
+    }
+
+    #[test]
     fn profile_fetch_runs_the_same_capability_step_as_build() {
         let (mut cfg, _dir) = signed_config(NETWORK_EXTENSIONS);
         cfg.provisioning_profile = Some(PathBuf::from("/missing/pinned.provisionprofile"));

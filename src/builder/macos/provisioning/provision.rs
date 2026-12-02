@@ -74,7 +74,7 @@ impl MacosBuilder {
         targets: &[Target],
         profiles: &[ManagedProfile],
     ) -> Result<HashSet<String>> {
-        let enable_only = enable_only_targets(targets, profiles);
+        let enable_only = self.enable_only_targets(targets, profiles);
         if self.dry_run {
             self.echo_dry_run(profiles, &enable_only);
             return Ok(HashSet::new());
@@ -146,6 +146,19 @@ impl MacosBuilder {
         }
         self.execute(&client, &jobs)?;
         Ok(HashSet::new())
+    }
+
+    /// Targets that only need capabilities enabled. Empty for an unsigned
+    /// build, which embeds no profile and needs no capabilities on the portal.
+    pub(super) fn enable_only_targets<'a>(
+        &self,
+        targets: &'a [Target],
+        profiles: &[ManagedProfile],
+    ) -> Vec<&'a Target> {
+        if !self.is_signed() {
+            return Vec::new();
+        }
+        enable_only_targets(targets, profiles)
     }
 
     fn echo_dry_run(&self, profiles: &[ManagedProfile], enable_only: &[&Target]) {

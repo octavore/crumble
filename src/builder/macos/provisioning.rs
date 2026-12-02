@@ -31,7 +31,6 @@ use anyhow::{Result, bail};
 use clml::cformat;
 
 use self::capabilities::Target;
-use self::provision::enable_only_targets;
 use crate::builder::MacosBuilder;
 use crate::builder::profile::ProfileRequest;
 use crate::paths::managed_profile_path;
@@ -63,10 +62,12 @@ impl MacosBuilder {
     /// share one confirmation. A pinned profile is checked locally and makes
     /// no App Store Connect calls.
     ///
-    /// No-op, with no App Store Connect calls at all, when nothing is managed
-    /// or when every managed profile on disk is already current and grants the
-    /// required entitlements. `force` recreates every managed profile
-    /// regardless, for `strudel profile fetch --force`.
+    /// Bundle IDs with required capabilities and no profile are checked on
+    /// App Store Connect on each signed build. An unsigned build skips them.
+    /// No App Store Connect calls are made if there are none and every managed
+    /// profile on disk is current and grants the required entitlements.
+    /// `force` recreates every managed profile regardless, for `strudel profile
+    /// fetch --force`.
     ///
     /// Must run before the bundle is assembled, which is what copies each
     /// profile into its bundle.
@@ -98,7 +99,7 @@ impl MacosBuilder {
             self.managed_profiles(&targets)
         };
         let profiles = self.apply_profile_kind(profiles)?;
-        if profiles.is_empty() && enable_only_targets(&targets, &profiles).is_empty() {
+        if profiles.is_empty() && self.enable_only_targets(&targets, &profiles).is_empty() {
             self.note(cformat!(
                 "<dim>No managed provisioning profiles for {}: `[provisioning] profile` isn't \
                  set to \"auto\", and no extension sets `provisioning.profile = \"auto\"`.</dim>",
