@@ -148,8 +148,8 @@ impl AppleId {
             .ensure_capabilities(platform, team_id, bundle_id, name, features)
     }
 
-    /// Enable `features` on the App ID `app_id_id`, from
-    /// [`AppIdInspection::app_id_id`]. Sends the update even if the features
+    /// Enable `features` on the App ID `appid_id`, from
+    /// [`AppIdInspection::appid_id`]. Sends the update even if the features
     /// are already enabled.
     ///
     /// Experimental. Apple does not document the underlying `updateAppId`
@@ -159,11 +159,11 @@ impl AppleId {
         session: &Session,
         platform: AppIdPlatform,
         team_id: &str,
-        app_id_id: &str,
+        appid_id: &str,
         features: &[(&str, &str)],
     ) -> Result<()> {
         dev_services::DevServicesClient::new(&self.agent, &self.anisette, session)
-            .enable_app_id_features(platform, team_id, app_id_id, features)
+            .enable_app_id_features(platform, team_id, appid_id, features)
     }
 
     /// Compare the App ID of `bundle_id` with the wanted features and
@@ -214,7 +214,7 @@ impl AppleId {
             .create_cloud_container(team_id, identifier, name)
     }
 
-    /// Associate containers with the App ID `app_id_id`, keeping the
+    /// Associate containers with the App ID `appid_id`, keeping the
     /// containers it already has. `linked` are the associated container ids
     /// from [`AppIdInspection::linked_container_ids`]. `container_ids` are
     /// [`CloudContainer::id`] values.
@@ -228,12 +228,12 @@ impl AppleId {
         session: &Session,
         platform: AppIdPlatform,
         team_id: &str,
-        app_id_id: &str,
+        appid_id: &str,
         linked: &[String],
         container_ids: &[String],
     ) -> Result<bool> {
         dev_services::DevServicesClient::new(&self.agent, &self.anisette, session)
-            .associate_cloud_containers(platform, team_id, app_id_id, linked, container_ids)
+            .associate_cloud_containers(platform, team_id, appid_id, linked, container_ids)
     }
 
     /// Generate a new RSA keypair and CSR, submit to Apple, and download the

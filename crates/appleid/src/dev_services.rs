@@ -36,7 +36,7 @@ impl AppIdPlatform {
 pub struct AppIdInspection {
     /// Portal id of the App ID. `None` if the team has no App ID for the
     /// bundle ID on this platform.
-    pub app_id_id: Option<String>,
+    pub appid_id: Option<String>,
     /// Codes of wanted features that are not enabled.
     pub missing_features: Vec<String>,
     /// Ids of the containers associated with the App ID.
@@ -90,7 +90,8 @@ struct RevokeCertBody {
 #[serde(rename_all = "camelCase")]
 struct DownloadProfileBody {
     team_id: String,
-    app_id_id: String,
+    #[serde(rename = "appIdId")]
+    appid_id: String,
 }
 
 /// Request body of `cloudContainer/listCloudContainers`. Confirmed by a
@@ -121,7 +122,8 @@ struct AddCloudContainerBody {
 #[serde(rename_all = "camelCase")]
 struct ListAppContainersBody {
     team_id: String,
-    app_id_id: String,
+    #[serde(rename = "appIdId")]
+    appid_id: String,
 }
 
 /// Request body of `<platform>/identifiers/addContainersForAppId`. See
@@ -130,7 +132,8 @@ struct ListAppContainersBody {
 #[serde(rename_all = "camelCase")]
 struct AssociateContainersBody {
     team_id: String,
-    app_id_id: String,
+    #[serde(rename = "appIdId")]
+    appid_id: String,
     cloud_containers: Vec<String>,
 }
 
@@ -236,7 +239,8 @@ struct ListAppIdsResponse {
 #[serde(rename_all = "camelCase")]
 struct AppIdEntry {
     identifier: String,
-    app_id_id: String,
+    #[serde(rename = "appIdId")]
+    appid_id: String,
     /// Enabled features by code. Values are booleans or strings.
     #[serde(default)]
     features: BTreeMap<String, plist::Value>,
@@ -247,7 +251,8 @@ struct AppIdEntry {
 #[serde(rename_all = "camelCase")]
 struct UpdateAppIdBody {
     team_id: String,
-    app_id_id: String,
+    #[serde(rename = "appIdId")]
+    appid_id: String,
     #[serde(flatten)]
     features: BTreeMap<String, String>,
 }
@@ -386,7 +391,7 @@ impl<'a> DevServicesClient<'a> {
     ) -> Result<String> {
         Ok(self
             .ensure_app_id_entry(platform, team_id, bundle_id, name)?
-            .app_id_id)
+            .appid_id)
     }
 
     /// App ID of `bundle_id` on `platform`, or `None` if the team has none.
@@ -419,13 +424,13 @@ impl<'a> DevServicesClient<'a> {
     ) -> Result<AppIdInspection> {
         let Some(entry) = self.find_app_id_entry(platform, team_id, bundle_id)? else {
             return Ok(AppIdInspection {
-                app_id_id: None,
+                appid_id: None,
                 missing_features: features.iter().map(|(c, _)| c.to_string()).collect(),
                 linked_container_ids: Vec::new(),
                 unlinked_container_ids: container_ids.to_vec(),
             });
         };
-        let linked = self.list_app_containers(platform, team_id, &entry.app_id_id)?;
+        let linked = self.list_app_containers(platform, team_id, &entry.appid_id)?;
         let unlinked = container_ids
             .iter()
             .filter(|id| !linked.contains(id))
@@ -436,7 +441,7 @@ impl<'a> DevServicesClient<'a> {
                 .into_iter()
                 .map(|(code, _)| code.to_string())
                 .collect(),
-            app_id_id: Some(entry.app_id_id),
+            appid_id: Some(entry.appid_id),
             linked_container_ids: linked,
             unlinked_container_ids: unlinked,
         })
@@ -491,22 +496,22 @@ impl<'a> DevServicesClient<'a> {
         if missing.is_empty() {
             return Ok(false);
         }
-        self.enable_app_id_features(platform, team_id, &entry.app_id_id, &missing)?;
+        self.enable_app_id_features(platform, team_id, &entry.appid_id, &missing)?;
         Ok(true)
     }
 
-    /// Enable `features` on the App ID `app_id_id`. Sends `updateAppId` even if
+    /// Enable `features` on the App ID `appid_id`. Sends `updateAppId` even if
     /// the features are already enabled. See [`Self::ensure_capabilities`].
     pub fn enable_app_id_features(
         &self,
         platform: AppIdPlatform,
         team_id: &str,
-        app_id_id: &str,
+        appid_id: &str,
         features: &[(&str, &str)],
     ) -> Result<()> {
         self.post(
             &format!("{}/updateAppId", platform.slug()),
-            update_app_id_body(team_id, app_id_id, features),
+            update_app_id_body(team_id, appid_id, features),
         )?;
         Ok(())
     }
@@ -549,13 +554,13 @@ impl<'a> DevServicesClient<'a> {
         &self,
         platform: AppIdPlatform,
         team_id: &str,
-        app_id_id: &str,
+        appid_id: &str,
     ) -> Result<Vec<String>> {
         let resp: ListAppContainersResponse = parse(self.post(
             &format!("{}/listCurrentContainersForAppId", platform.slug()),
             ListAppContainersBody {
                 team_id: team_id.into(),
-                app_id_id: app_id_id.into(),
+                appid_id: appid_id.into(),
             },
         )?)?;
         Ok(associated_container_ids(resp.cloud_container_for_app_list))
@@ -598,7 +603,7 @@ impl<'a> DevServicesClient<'a> {
         &self,
         platform: AppIdPlatform,
         team_id: &str,
-        app_id_id: &str,
+        appid_id: &str,
         linked: &[String],
         container_ids: &[String],
     ) -> Result<bool> {
@@ -610,7 +615,7 @@ impl<'a> DevServicesClient<'a> {
             &format!("{}/identifiers/addContainersForAppId", platform.slug()),
             AssociateContainersBody {
                 team_id: team_id.into(),
-                app_id_id: app_id_id.into(),
+                appid_id: appid_id.into(),
                 cloud_containers: all,
             },
         )?;
@@ -799,7 +804,7 @@ impl<'a> DevServicesClient<'a> {
     ) -> Result<DevProfile> {
         let (cert_der, key_pem) =
             self.provision_cert(team_id, cached_identity, &mut confirm_revoke)?;
-        let app_id_id = self.ensure_app_id(
+        let appid_id = self.ensure_app_id(
             AppIdPlatform::Ios,
             team_id,
             bundle_id,
@@ -810,7 +815,7 @@ impl<'a> DevServicesClient<'a> {
             "ios/downloadTeamProvisioningProfile",
             DownloadProfileBody {
                 team_id: team_id.into(),
-                app_id_id,
+                appid_id,
             },
         )?)?;
 
@@ -1054,14 +1059,10 @@ pub fn validate_container_identifier(identifier: &str) -> Result<()> {
     Ok(())
 }
 
-fn update_app_id_body(
-    team_id: &str,
-    app_id_id: &str,
-    features: &[(&str, &str)],
-) -> UpdateAppIdBody {
+fn update_app_id_body(team_id: &str, appid_id: &str, features: &[(&str, &str)]) -> UpdateAppIdBody {
     UpdateAppIdBody {
         team_id: team_id.into(),
-        app_id_id: app_id_id.into(),
+        appid_id: appid_id.into(),
         features: features
             .iter()
             .map(|(code, value)| (code.to_string(), value.to_string()))
@@ -1423,7 +1424,7 @@ mod tests {
     fn associate_body_uses_expected_field_names() {
         let body = AssociateContainersBody {
             team_id: "T".into(),
-            app_id_id: "A".into(),
+            appid_id: "A".into(),
             cloud_containers: vec!["C1".into(), "C2".into()],
         };
         let dict = plist::to_value(&body).unwrap().into_dictionary().unwrap();

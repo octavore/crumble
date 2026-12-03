@@ -417,7 +417,7 @@ fn no_app_id_message(cfg: &ResolvedConfig, team: &Team) -> String {
 fn inspect_target(cfg: &ResolvedConfig, team_flag: Option<&str>) -> Result<()> {
     let (ctx, ids) = connect_target(cfg, team_flag)?;
     let report = inspect(&ctx, cfg, &ids)?;
-    if report.app_id_id.is_none() {
+    if report.appid_id.is_none() {
         cprintln!("<yellow>{}</yellow>", no_app_id_message(cfg, &ctx.team));
         return Ok(());
     }
@@ -448,11 +448,11 @@ fn link_target(
     let bundle_id = cfg.bundle_id.as_str();
 
     let report = inspect(&ctx, cfg, &ids)?;
-    let Some(app_id_id) = report.app_id_id.as_deref() else {
+    let Some(appid_id) = report.appid_id.as_deref() else {
         bail!(no_app_id_message(cfg, &ctx.team));
     };
     if !report.missing_features.is_empty() {
-        enable_icloud(&ctx, cfg, app_id_id, interactive)?;
+        enable_icloud(&ctx, cfg, appid_id, interactive)?;
     }
 
     let changed = ctx
@@ -461,7 +461,7 @@ fn link_target(
             &ctx.session,
             app_id_platform(cfg),
             &ctx.team.id,
-            app_id_id,
+            appid_id,
             &report.linked_container_ids,
             &ids,
         )
@@ -476,11 +476,11 @@ fn link_target(
     offer_config_capability(config, cfg, interactive)
 }
 
-/// Enable the iCloud capability on the App ID `app_id_id` after confirmation.
+/// Enable the iCloud capability on the App ID `appid_id` after confirmation.
 fn enable_icloud(
     ctx: &Connection,
     cfg: &ResolvedConfig,
-    app_id_id: &str,
+    appid_id: &str,
     interactive: bool,
 ) -> Result<()> {
     let bundle_id = cfg.bundle_id.as_str();
@@ -504,7 +504,7 @@ fn enable_icloud(
             &ctx.session,
             app_id_platform(cfg),
             &ctx.team.id,
-            app_id_id,
+            appid_id,
             &[(code, value)],
         )
         .with_context(|| format!("enabling iCloud on {bundle_id}"))?;
