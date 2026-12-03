@@ -27,6 +27,7 @@ release = "./scripts/release.sh"
 "crates:publish:cli" = { command = "cargo publish --locked -p crumble-cli", profile = "crates" }
 
 "crates:publish" = {
+  profile = "crates",
   command = [
     ":crates:publish:appleid",
     ":crates:publish:dmg",
