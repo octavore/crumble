@@ -206,8 +206,10 @@ impl DevicesCmd {
                 let cfg = first_target(&project, platform)
                     .with_context(|| format!("No {} targets in strudel.toml", platform.label()))?;
                 if let Some(udid) = udid {
+                    // A dry run sends no requests, so the portal name is not read.
                     let name = match name {
                         Some(name) => name,
+                        None if dry_run => "(name from portal)".to_string(),
                         None => portal_device_name(cfg, &udid)?,
                     };
                     return match platform {

@@ -58,7 +58,7 @@ pub(super) fn match_portal_devices(
                 bail!(
                     "Device {} ({}) is in .strudel/devices.toml but is not registered as a \
                      macOS device on the App Store Connect portal.\n\
-                     Run `strudel devices add --udid {} --name {:?} --platform macos` to \
+                     Run `strudel devices register --udid {} --name {:?} --platform macos` to \
                      register it.",
                     tracked.name,
                     tracked.udid,
