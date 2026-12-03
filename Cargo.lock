@@ -538,7 +538,7 @@ dependencies = [
 
 [[package]]
 name = "crumble-appleid"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -564,7 +564,7 @@ dependencies = [
 
 [[package]]
 name = "crumble-cli"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "anstream",
  "anyhow",
@@ -595,7 +595,7 @@ dependencies = [
 
 [[package]]
 name = "crumble-dmg"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "anyhow",
  "binrw",
@@ -605,7 +605,7 @@ dependencies = [
 
 [[package]]
 name = "crumble-icon"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "image",
  "resvg",
