@@ -29,7 +29,7 @@ use crate::config::{self, Platform, ResolvedConfig};
 use crate::paths::StrudelData;
 
 /// Name of the iCloud capability in strudel.toml.
-const ICLOUD_CAPABILITY: &str = "iCloud";
+pub(crate) const ICLOUD_CAPABILITY: &str = "iCloud";
 
 /// Marker in Apple's error if the iCloud capability is off for the App ID.
 const ICLOUD_NOT_ENABLED: &str = "iCloud feature should be enabled";

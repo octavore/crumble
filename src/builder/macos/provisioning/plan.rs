@@ -7,6 +7,7 @@ use super::ManagedBy;
 use super::capabilities::Target;
 use super::provision::{PortalState, StaleProfile};
 use crate::apple::capabilities::{CapabilityDef, Severity};
+use crate::apple::containers::ICLOUD_CAPABILITY;
 use crate::builder::profile::{IDENTIFIERS_URL, MacosProfileKind};
 
 /// Portal identifiers that must be assigned to a capability.
@@ -173,13 +174,19 @@ impl ProvisioningPlan {
                 names.join(", ")
             ));
         }
-        if !self.identifiers.is_empty() {
+        // iCloud containers are linked by `strudel icloud-containers link`.
+        // Other identifiers are assigned on the portal.
+        let (icloud, manual): (Vec<&IdentifierAssignment>, Vec<&IdentifierAssignment>) = self
+            .identifiers
+            .iter()
+            .partition(|id| id.capability == ICLOUD_CAPABILITY);
+        if !manual.is_empty() {
             lines.push(cformat!("<bold>Assign identifiers on the portal:</bold>"));
             lines.push(format!(
                 "  1. Open {IDENTIFIERS_URL} and select {}.",
                 self.bundle_id
             ));
-            for (i, id) in self.identifiers.iter().enumerate() {
+            for (i, id) in manual.iter().enumerate() {
                 lines.push(cformat!(
                     "  {}. Configure <cyan>{}</cyan> with {}.",
                     i + 2,
@@ -187,6 +194,13 @@ impl ProvisioningPlan {
                     id.values.join(", ")
                 ));
             }
+        }
+        for id in icloud {
+            lines.push(cformat!(
+                "<bold>Link iCloud containers:</bold> list {} in `containers` in \
+                 `[provisioning]`, then run `strudel icloud-containers link`.",
+                id.values.join(", ")
+            ));
         }
         for note in self.verification_notes() {
             lines.push(cformat!("<yellow>Note:</yellow> {note}"));
@@ -331,7 +345,14 @@ mod tests {
         assert!(
             text.contains("2. Configure App Groups with group.com.example.a, group.com.example.b.")
         );
-        assert!(text.contains("3. Configure iCloud with iCloud.com.example."));
+        assert!(!text.contains("Configure iCloud"), "{text}");
+        assert!(
+            text.contains(
+                "Link iCloud containers: list iCloud.com.example in `containers` in \
+                 `[provisioning]`, then run `strudel icloud-containers link`."
+            ),
+            "{text}"
+        );
     }
 
     #[test]
