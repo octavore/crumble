@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use clml::cformat;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -66,17 +66,18 @@ impl AppStoreClient {
         });
         self.post_json::<_, Value>("/v1/bundleIdCapabilities", &body)
             .map(|_| ())
-            .or_else(|e| {
+            .map_err(|e| {
+                // Context keeps the status readable with `api_status`.
                 if api_status(&e) == Some(403) {
-                    bail!(
+                    e.context(format!(
                         "Insufficient permissions to enable capability {cap_type}. \
                          An API key with the Admin role is required to manage capabilities \
                          on the App Store Connect portal. You can also enable it manually at \
                          https://developer.apple.com/account/resources/identifiers/list and \
                          run strudel again."
-                    )
+                    ))
                 } else {
-                    Err(e)
+                    e
                 }
             })
     }

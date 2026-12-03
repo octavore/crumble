@@ -17,7 +17,7 @@ pub use self::checks::{ProfileExpectations, StaleReason, missing_capabilities, p
 pub use self::pinned::{
     Finding, PinnedExpectations, check_pinned_dict, check_pinned_profile, report_pinned_findings,
 };
-use crate::apple::appstore::AppStoreClient;
+use crate::apple::appstore::{AppStoreClient, api_status};
 use crate::apple::capabilities::{CapabilityDef, Severity};
 use crate::apple::fingerprint::parse_fingerprint;
 use crate::builder::BuilderCore;
@@ -344,7 +344,7 @@ pub fn enable_capabilities(
         let Err(e) = client.enable_capability(bundle_ref, cap.capability_type) else {
             continue;
         };
-        let permissions = e.to_string().contains("Insufficient permissions");
+        let permissions = api_status(&e) == Some(403);
         let tolerated = platform == Platform::Macos && cap.macos.severity() == Severity::Warning;
         if permissions || !tolerated {
             return Err(e);
