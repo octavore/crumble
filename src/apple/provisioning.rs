@@ -396,21 +396,31 @@ fn feature_pairs(caps: &[&'static CapabilityDef]) -> Vec<(&'static str, &'static
         .collect()
 }
 
-/// Report the outcome of an `updateAppId` call. A failure is an error if
-/// `severity` is `Error` and a warning otherwise.
+/// Report the outcome of an `updateAppId` call. `result` holds the codes of
+/// the enabled features. Only the capabilities of those codes are listed. A
+/// failure is an error if `severity` is `Error` and a warning otherwise.
 fn report_enable_result(
     severity: Severity,
     caps: &[&'static CapabilityDef],
     bundle_id: &str,
-    result: Result<bool>,
+    result: Result<Vec<String>>,
 ) -> Result<()> {
     match result {
-        Ok(true) => {
-            let names: Vec<&str> = caps.iter().map(|c| c.name).collect();
-            cprintln!("  Enabled {}", names.join(", "));
+        Ok(codes) => {
+            let names: Vec<&str> = caps
+                .iter()
+                .filter(|c| {
+                    c.free_feature
+                        .value()
+                        .is_some_and(|f| codes.iter().any(|code| code == f.code))
+                })
+                .map(|c| c.name)
+                .collect();
+            if !names.is_empty() {
+                cprintln!("  Enabled {}", names.join(", "));
+            }
             Ok(())
         },
-        Ok(false) => Ok(()),
         Err(err) => {
             let err = err.context(format!(
                 "Failed to enable capabilities on App ID {bundle_id}"
@@ -527,7 +537,8 @@ mod tests {
     #[test]
     fn success_is_ok_for_either_severity() {
         let caps = [named("iCloud")];
-        assert!(report_enable_result(Severity::Error, &caps, "a", Ok(true)).is_ok());
-        assert!(report_enable_result(Severity::Warning, &caps, "a", Ok(false)).is_ok());
+        let enabled = Ok(vec!["iCloud".to_string()]);
+        assert!(report_enable_result(Severity::Error, &caps, "a", enabled).is_ok());
+        assert!(report_enable_result(Severity::Warning, &caps, "a", Ok(Vec::new())).is_ok());
     }
 }

@@ -130,8 +130,8 @@ impl AppleId {
 
     /// Ensure the App ID for `bundle_id` exists, then enable `features` on it.
     ///
-    /// Returns true if the App ID was updated. Features that are already
-    /// enabled are not sent again.
+    /// Returns the codes of the features that were enabled. Features that are
+    /// already enabled are not sent again.
     ///
     /// Experimental. Apple does not document the underlying `updateAppId`
     /// action.
@@ -143,7 +143,7 @@ impl AppleId {
         bundle_id: &str,
         name: &str,
         features: &[(&str, &str)],
-    ) -> Result<bool> {
+    ) -> Result<Vec<String>> {
         dev_services::DevServicesClient::new(&self.agent, &self.anisette, session)
             .ensure_capabilities(platform, team_id, bundle_id, name, features)
     }

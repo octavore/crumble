@@ -150,8 +150,9 @@ pub struct CapabilityDef {
     pub requires_profile: Known<bool>,
     /// Entitlement values are portal identifiers that must be assigned.
     pub identifiers: bool,
-    /// `ios/updateAppId` feature used by free provisioning. Set only for
-    /// capabilities that free accounts can use.
+    /// `updateAppId` feature used by free provisioning and by
+    /// `strudel icloud-containers link`. Set only for capabilities that free
+    /// accounts can use.
     ///
     /// Experimental. Apple does not document this scheme.
     pub free_feature: Known<FreeFeature>,

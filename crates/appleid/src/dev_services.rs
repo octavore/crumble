@@ -246,7 +246,7 @@ struct AppIdEntry {
     features: BTreeMap<String, plist::Value>,
 }
 
-/// Request body of `ios/updateAppId`. Feature codes are top-level keys.
+/// Request body of `<platform>/updateAppId`. Feature codes are top-level keys.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct UpdateAppIdBody {
@@ -471,8 +471,8 @@ impl<'a> DevServicesClient<'a> {
 
     /// Ensure the App ID exists, then enable features on it.
     ///
-    /// Returns true if `updateAppId` was sent. It is skipped if every feature
-    /// is already enabled.
+    /// Returns the codes of the features that `updateAppId` enabled. Empty if
+    /// every feature was already enabled. Then the update is not sent.
     ///
     /// Experimental. The `updateAppId` action name and request shape are
     /// inferred from Xcode's network behavior. Apple does not document them.
@@ -487,17 +487,17 @@ impl<'a> DevServicesClient<'a> {
         bundle_id: &str,
         name: &str,
         features: &[(&str, &str)],
-    ) -> Result<bool> {
+    ) -> Result<Vec<String>> {
         if features.is_empty() {
-            return Ok(false);
+            return Ok(Vec::new());
         }
         let entry = self.ensure_app_id_entry(platform, team_id, bundle_id, name)?;
         let missing = missing_features(&entry.features, features);
         if missing.is_empty() {
-            return Ok(false);
+            return Ok(Vec::new());
         }
         self.enable_app_id_features(platform, team_id, &entry.appid_id, &missing)?;
-        Ok(true)
+        Ok(missing.iter().map(|(code, _)| code.to_string()).collect())
     }
 
     /// Enable `features` on the App ID `appid_id`. Sends `updateAppId` even if
