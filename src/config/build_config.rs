@@ -38,6 +38,7 @@ impl<'de> Deserialize<'de> for BuildConfig {
         D: Deserializer<'de>,
     {
         let value = toml::Value::deserialize(deserializer)?;
+        reject_moved_keys(&value).map_err(de::Error::custom)?;
         let is_multi = value.as_table().is_some_and(|t| t.contains_key("target"));
         if is_multi {
             reject_unknown_target_keys(&value).map_err(de::Error::custom)?;
@@ -50,6 +51,47 @@ impl<'de> Deserialize<'de> for BuildConfig {
                 .map_err(de::Error::custom)
         }
     }
+}
+
+/// Keys that moved in v0.9.0, as dotted paths, with their new location.
+const MOVED_KEYS: &[(&str, &str)] = &[
+    ("provisioning_profile", "`profile` in `[provisioning]`"),
+    (
+        "build.provisioning_profile",
+        "`profile` in `[provisioning]`",
+    ),
+    ("assets_dir", "`assets_dir` in `[build]`"),
+    ("ios.assets_dir", "`assets_dir` in `[build]`"),
+    ("ios.provisioning", "`backend` in `[provisioning]`"),
+    ("ios.apple_id", "`apple_id` in `[apple]`"),
+    ("capabilities", "`capabilities` in `[provisioning]`"),
+    ("ios.capabilities", "`capabilities` in `[provisioning]`"),
+    ("containers", "`containers` in `[provisioning]`"),
+    ("ios.containers", "`containers` in `[provisioning]`"),
+];
+
+/// Reject a key that moved in v0.9.0, at the top level or in a `[[target]]`.
+/// The error names the new location.
+fn reject_moved_keys(value: &toml::Value) -> Result<()> {
+    let targets = value
+        .get("target")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten();
+    for (table, place) in
+        std::iter::once((value, "")).chain(targets.map(|t| (t, " in `[[target]]`")))
+    {
+        for (path, new) in MOVED_KEYS {
+            let found = path
+                .split('.')
+                .try_fold(table, |t, key| t.get(key))
+                .is_some();
+            if found {
+                bail!("`{path}`{place} moved to {new}. See `strudel help config`.");
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Keys a `[[target]]` entry accepts.
@@ -1863,6 +1905,43 @@ mod tests {
             ios.apple_id = "me@example.com"
         "#});
         assert!(ios_apple_id.is_err());
+    }
+
+    #[test]
+    fn moved_keys_name_the_new_location() {
+        let err = |config: &str| parse_build_config(config).unwrap_err().to_string();
+
+        let flat = err(indoc! { r#"
+            [app]
+            name = "X"
+            bundle_id = "y"
+            version = "1"
+
+            [build]
+            provisioning_profile = "auto"
+        "#});
+        assert!(
+            flat.contains("`build.provisioning_profile` moved to `profile` in `[provisioning]`"),
+            "{flat}"
+        );
+
+        let shared = err(&format!(
+            "[ios]\nprovisioning = \"free\"\n[[target]]\nplatform = \"ios\"\n{}",
+            app_lines("Phone")
+        ));
+        assert!(
+            shared.contains("`ios.provisioning` moved to `backend` in `[provisioning]`"),
+            "{shared}"
+        );
+
+        let target = err(&format!(
+            "[[target]]\nplatform = \"ios\"\nios.apple_id = \"me@example.com\"\n{}",
+            app_lines("Phone")
+        ));
+        assert!(
+            target.contains("`ios.apple_id` in `[[target]]` moved to `apple_id` in `[apple]`"),
+            "{target}"
+        );
     }
 
     #[test]
