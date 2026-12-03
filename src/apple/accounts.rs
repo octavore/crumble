@@ -1,4 +1,4 @@
-//! Apple ID accounts signed in with `strudel login`.
+//! Apple ID accounts signed in with `crumble login`.
 //!
 //! Each account has a directory under `accounts/` that holds its session, a
 //! cache of its teams, and the free-provisioning dev credentials. A team ID
@@ -16,7 +16,7 @@ use anyhow::{Context, Result, bail};
 use appleid::{AppleId, Session, Team};
 use serde::{Deserialize, Serialize};
 
-use crate::paths::StrudelData;
+use crate::paths::CrumbleData;
 
 const SESSION_FILE: &str = "session.json";
 const TEAMS_FILE: &str = "teams.json";
@@ -85,11 +85,11 @@ impl Account {
     /// same DSID uses the same directory, even if the Apple ID email changed.
     /// An empty DSID is an error, since the account directory would be the
     /// accounts directory itself.
-    pub fn create(data: &StrudelData, session: &Session) -> Result<Self> {
+    pub fn create(data: &CrumbleData, session: &Session) -> Result<Self> {
         let name = dir_name(&session.dsid);
         if name.is_empty() {
             bail!(
-                "Apple returned no DSID for {}. Run `strudel login` again.",
+                "Apple returned no DSID for {}. Run `crumble login` again.",
                 session.apple_id.trim()
             );
         }
@@ -125,7 +125,7 @@ impl Account {
         let s = std::fs::read_to_string(&path).context("reading session file")?;
         serde_json::from_str(&s).with_context(|| {
             format!(
-                "parsing session file (try `strudel login --apple-id {}` to refresh the session)",
+                "parsing session file (try `crumble login --apple-id {}` to refresh the session)",
                 self.email
             )
         })
@@ -193,7 +193,7 @@ impl Account {
 }
 
 /// Signed-in accounts, sorted by Apple ID.
-pub fn list(data: &StrudelData) -> Result<Vec<Account>> {
+pub fn list(data: &CrumbleData) -> Result<Vec<Account>> {
     let mut accounts = Vec::new();
     let Ok(entries) = std::fs::read_dir(&data.accounts_dir) else {
         return Ok(accounts);
@@ -216,7 +216,7 @@ pub fn list(data: &StrudelData) -> Result<Vec<Account>> {
 }
 
 fn not_signed_in() -> anyhow::Error {
-    anyhow::anyhow!("Not signed in. Run `strudel login` to sign in with your Apple ID.")
+    anyhow::anyhow!("Not signed in. Run `crumble login` to sign in with your Apple ID.")
 }
 
 fn emails(accounts: &[Account]) -> String {
@@ -240,7 +240,7 @@ fn matching(accounts: &[Account], team_id: &str) -> Vec<usize> {
 /// Account that belongs to `team_id`. Team caches are refreshed from Apple if
 /// no cache has the team. Fails if no account or several accounts have it. The
 /// error for no account lists refresh failures.
-pub fn for_team(data: &StrudelData, apple_id: &AppleId, team_id: &str) -> Result<Account> {
+pub fn for_team(data: &CrumbleData, apple_id: &AppleId, team_id: &str) -> Result<Account> {
     select_for_team(list(data)?, team_id, |account| {
         account.refresh_teams(apple_id).map(|_| ())
     })
@@ -276,7 +276,7 @@ fn select_for_team(
         [] => {
             let mut message = format!(
                 "No signed-in Apple ID has access to team {team_id}. Signed in: {}.\n\
-                 Run `strudel login` with the Apple ID that belongs to the team.",
+                 Run `crumble login` with the Apple ID that belongs to the team.",
                 emails(&accounts)
             );
             for line in &refresh_errors {
@@ -289,7 +289,7 @@ fn select_for_team(
             let several: Vec<Account> = found.iter().map(|&i| accounts[i].clone()).collect();
             bail!(
                 "Team {team_id} is available to several signed-in Apple IDs: {}.\n\
-                 Run `strudel login clear` to remove the ones you do not use.",
+                 Run `crumble login clear` to remove the ones you do not use.",
                 emails(&several)
             )
         },
@@ -298,7 +298,7 @@ fn select_for_team(
 
 /// Account for a config. A non-empty `team_id` selects the account that owns
 /// the team. Without one, the only signed-in account is used.
-pub fn for_config(data: &StrudelData, apple_id: &AppleId, team_id: &str) -> Result<Account> {
+pub fn for_config(data: &CrumbleData, apple_id: &AppleId, team_id: &str) -> Result<Account> {
     if !team_id.is_empty() {
         return for_team(data, apple_id, team_id);
     }
@@ -308,7 +308,7 @@ pub fn for_config(data: &StrudelData, apple_id: &AppleId, team_id: &str) -> Resu
         1 => Ok(accounts.remove(0)),
         _ => bail!(
             "Several Apple IDs are signed in: {}.\n\
-             Set `team_id` in the [apple] section of strudel.toml to pick one.",
+             Set `team_id` in the [apple] section of crumble.toml to pick one.",
             emails(&accounts)
         ),
     }
@@ -320,8 +320,8 @@ mod tests {
 
     use super::*;
 
-    fn data(dir: &Path) -> StrudelData {
-        StrudelData {
+    fn data(dir: &Path) -> CrumbleData {
+        CrumbleData {
             accounts_dir: dir.join("accounts"),
             keychain_db: dir.join("kc"),
         }
@@ -336,7 +336,7 @@ mod tests {
     }
 
     /// Sign in `email`, with a DSID derived from it.
-    fn sign_in(data: &StrudelData, email: &str, teams: &[&str]) -> Account {
+    fn sign_in(data: &CrumbleData, email: &str, teams: &[&str]) -> Account {
         let session = session(email, &format!("dsid-{email}"));
         let account = Account::create(data, &session).unwrap();
         account.save_session(&session).unwrap();

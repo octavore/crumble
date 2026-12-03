@@ -23,9 +23,9 @@ enum ConfigAction {
         labels: bool,
     },
     /// Bump app.version (major/minor/patch) or app.build_number (build) in
-    /// strudel.toml, after confirming the change
+    /// crumble.toml, after confirming the change
     IncrementVersion { component: Component },
-    /// Manage the global strudel config (~/.config/strudel/config.toml)
+    /// Manage the global crumble config (~/.config/crumble/config.toml)
     Global(GlobalCmd),
 }
 

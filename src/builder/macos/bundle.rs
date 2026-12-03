@@ -207,7 +207,7 @@ impl MacosBuilder {
     /// directly into `Contents/Resources/Assets.car` via `xcrun actool`,
     /// mirroring [`Self::compile_macos_assets`]. Unlike a flat png/icns, a
     /// `.icon` bundle is handed to `actool` as-is - it's already a complete
-    /// asset-catalog-style icon definition, not something strudel composites.
+    /// asset-catalog-style icon definition, not something crumble composites.
     /// Returns the `CFBundleIconName` key from actool's partial Info.plist,
     /// which the caller must merge into the bundle's real Info.plist.
     fn compile_macos_icon(
@@ -407,7 +407,7 @@ impl MacosBuilder {
 
         // XPC services carry an `XPCService` dict; every other kind carries
         // `NSExtension`. A dict of the same name supplied via `info_json_path`
-        // is merged with the one strudel generates.
+        // is merged with the one crumble generates.
         let key = match ext.kind {
             ExtensionKind::XpcService => "XPCService",
             _ => "NSExtension",
@@ -477,7 +477,7 @@ impl MacosBuilder {
         };
         for (k, v) in additional_data {
             // CFBundleName/CFBundleDisplayName are user-overridable via
-            // info_json_path, unlike the other strudel-owned keys here.
+            // info_json_path, unlike the other crumble-owned keys here.
             match k.as_str() {
                 "CFBundleName" | "CFBundleDisplayName" => {
                     info_json.entry(k).or_insert(json!(v));

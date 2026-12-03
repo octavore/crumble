@@ -1,7 +1,7 @@
 //! iCloud containers on a developer team.
 //!
-//! Only `strudel icloud-containers create` creates containers, and only
-//! `strudel icloud-containers link` links them to App IDs. Builds do not do
+//! Only `crumble icloud-containers create` creates containers, and only
+//! `crumble icloud-containers link` links them to App IDs. Builds do not do
 //! either. NOTE: Containers cannot be deleted, thus creating a container will
 //! require user confirmation. `link` does not create App IDs.
 //!
@@ -26,9 +26,9 @@ use crate::apple::{accounts, capabilities};
 use crate::builder::profile::IDENTIFIERS_URL;
 use crate::cli::helpers::all_or_named;
 use crate::config::{self, Platform, ResolvedConfig};
-use crate::paths::StrudelData;
+use crate::paths::CrumbleData;
 
-/// Name of the iCloud capability in strudel.toml.
+/// Name of the iCloud capability in crumble.toml.
 pub(crate) const ICLOUD_CAPABILITY: &str = "iCloud";
 
 /// Marker in Apple's error if the iCloud capability is off for the App ID.
@@ -91,14 +91,14 @@ pub fn container_name(identifier: &str) -> String {
 }
 
 /// Team ID for a container command. A `--team` flag wins. Otherwise the team
-/// ID of strudel.toml is used. Fails if neither is set, because creation is
+/// ID of crumble.toml is used. Fails if neither is set, because creation is
 /// permanent and a wrong team cannot be undone.
 pub fn resolve_team_id(flag: Option<&str>, configured: Option<&str>) -> Result<String> {
     match flag.or(configured).filter(|id| !id.is_empty()) {
         Some(id) => Ok(id.to_string()),
         None => bail!(
             "No team ID. Pass `--team <id>`, or set `team_id` in the [apple] section of \
-             strudel.toml."
+             crumble.toml."
         ),
     }
 }
@@ -160,7 +160,7 @@ struct Connection {
 
 /// Connect with the session of the account that owns `team_id`.
 fn connect(team_id: &str) -> Result<Connection> {
-    let data = StrudelData::locate()?;
+    let data = CrumbleData::locate()?;
     let apple_id = get_apple_id()?;
     let account = accounts::for_team(&data, &apple_id, team_id)?;
     let session = account.load_session()?;
@@ -198,7 +198,7 @@ pub fn list(config: &Path, team_flag: Option<&str>) -> Result<()> {
 pub fn create(identifiers: Vec<String>, config: &Path, team_flag: Option<&str>) -> Result<()> {
     let identifiers = normalize_identifiers(identifiers)?;
     if !std::io::stdin().is_terminal() {
-        bail!("No terminal to confirm on. Run `strudel icloud-containers create` in a terminal.");
+        bail!("No terminal to confirm on. Run `crumble icloud-containers create` in a terminal.");
     }
 
     let team_id = resolve_team_id(team_flag, configured_team_id(config).as_deref())?;
@@ -253,7 +253,7 @@ pub fn create(identifiers: Vec<String>, config: &Path, team_flag: Option<&str>) 
 /// Exact command that creates `missing` on `team_id`.
 pub fn create_command(missing: &[String], team_id: &str) -> String {
     format!(
-        "strudel icloud-containers create --team {team_id} {}",
+        "crumble icloud-containers create --team {team_id} {}",
         missing.join(" ")
     )
 }
@@ -293,7 +293,7 @@ fn explain_associate_error(err: anyhow::Error, bundle_id: &str) -> anyhow::Error
     anyhow::anyhow!(
         "{context}: {detail}\n\n\
          Containers require the iCloud capability on the App ID. Enable iCloud for it in the \
-         developer portal, then run `strudel icloud-containers link` again."
+         developer portal, then run `crumble icloud-containers link` again."
     )
 }
 
@@ -324,7 +324,7 @@ fn lists_icloud(names: &[String]) -> bool {
 
 /// Link the configured containers of each selected target to its App ID.
 /// Offers to enable the iCloud capability on the App ID and to list it in
-/// strudel.toml.
+/// crumble.toml.
 pub fn link(
     config: &Path,
     target: Option<&str>,
@@ -341,7 +341,7 @@ pub fn link(
     if with_containers.is_empty() {
         bail!(
             "No containers are configured. Add `containers = [\"iCloud.com.example.app\"]` to \
-             strudel.toml."
+             crumble.toml."
         );
     }
     let interactive = std::io::stdin().is_terminal();
@@ -405,7 +405,7 @@ fn no_app_id_message(cfg: &ResolvedConfig, team: &Team) -> String {
     format!(
         "No {} App ID for {} on team {}.\n\
          `link` does not create App IDs. Register the bundle ID at {IDENTIFIERS_URL}, or run \
-         `strudel profile fetch` if strudel manages the profile. Then run `strudel \
+         `crumble profile fetch` if crumble manages the profile. Then run `crumble \
          icloud-containers link` again.",
         cfg.target_platform.platform().label(),
         cfg.bundle_id,
@@ -433,7 +433,7 @@ fn inspect_target(cfg: &ResolvedConfig, team_flag: Option<&str>) -> Result<()> {
         );
     }
     if !lists_icloud(cfg.target_platform.capability_names()) {
-        cprintln!("Would offer to add \"{ICLOUD_CAPABILITY}\" to `capabilities` in strudel.toml.");
+        cprintln!("Would offer to add \"{ICLOUD_CAPABILITY}\" to `capabilities` in crumble.toml.");
     }
     Ok(())
 }
@@ -486,7 +486,7 @@ fn enable_icloud(
     let bundle_id = cfg.bundle_id.as_str();
     if !interactive {
         bail!(
-            "The iCloud capability is off for {bundle_id}. Run `strudel icloud-containers link` \
+            "The iCloud capability is off for {bundle_id}. Run `crumble icloud-containers link` \
              in a terminal to enable it."
         );
     }
@@ -512,14 +512,14 @@ fn enable_icloud(
     Ok(())
 }
 
-/// Offer to list iCloud in the `capabilities` of strudel.toml, so builds keep
+/// Offer to list iCloud in the `capabilities` of crumble.toml, so builds keep
 /// the capability enabled.
 fn offer_config_capability(config: &Path, cfg: &ResolvedConfig, interactive: bool) -> Result<()> {
     if lists_icloud(cfg.target_platform.capability_names()) {
         return Ok(());
     }
     let platform = cfg.target_platform.platform();
-    let hint = format!("Add \"{ICLOUD_CAPABILITY}\" to `capabilities` in strudel.toml.");
+    let hint = format!("Add \"{ICLOUD_CAPABILITY}\" to `capabilities` in crumble.toml.");
     if !interactive {
         cprintln!("<yellow>note:</yellow> {hint}");
         return Ok(());
@@ -651,7 +651,7 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(
-            err.contains("strudel icloud-containers create --team T1 iCloud.com.example.b"),
+            err.contains("crumble icloud-containers create --team T1 iCloud.com.example.b"),
             "{err}"
         );
         assert!(

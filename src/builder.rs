@@ -229,7 +229,7 @@ impl BuilderCore {
         } else {
             formatdoc! {r#"
                 Executables found in the build directory: {}.
-                If one of these is the right binary, set the matching `target_name` in your strudel.toml.
+                If one of these is the right binary, set the matching `target_name` in your crumble.toml.
                 "#,
                 found.join(", ")
             }
@@ -237,14 +237,14 @@ impl BuilderCore {
         bail!(formatdoc! {r#"
             Could not locate built binary at:
             {}
-            strudel was looking for an executable named `{target_name}`.
+            crumble was looking for an executable named `{target_name}`.
             {hint}
             "#,
             binary_path.display(),
         });
     }
 
-    /// User-facing clean: wipe the strudel output dir and the icon cache, and
+    /// User-facing clean: wipe the crumble output dir and the icon cache, and
     /// run `swift package clean`. Platform-agnostic - macOS and iOS targets
     /// both build into `build_dir`, so the same cleanup applies to either.
     pub fn clean_command(&self) -> Result<()> {
@@ -255,7 +255,7 @@ impl BuilderCore {
             anyhow::bail!("build_dir is empty or root, refusing to clean");
         }
 
-        self.step("Cleaning strudel output...");
+        self.step("Cleaning crumble output...");
         let prefix = if self.dry_run { "[dry-run] " } else { "" };
         self.echo(cformat!(
             "<dim>{prefix}rm -rf {}</dim>",
@@ -277,7 +277,7 @@ impl BuilderCore {
     }
 }
 
-/// Clean a single target's build output. Platform-agnostic, so `strudel
+/// Clean a single target's build output. Platform-agnostic, so `crumble
 /// clean` can tidy macOS and iOS targets alike without picking a driver.
 pub fn clean(cfg: ResolvedConfig, dry_run: bool) -> Result<()> {
     let output = OutputFlags {
@@ -341,7 +341,7 @@ impl MacosBuilder {
         }
         cprintln!(
             "\n<yellow>warning:</yellow> Signed ad-hoc (no signing identity configured); \
-             app entitlements may not work correctly. See <blue>strudel help signing</>."
+             app entitlements may not work correctly. See <blue>crumble help signing</>."
         );
     }
 
@@ -482,7 +482,7 @@ impl MacosBuilder {
                 if let Some(parent) = self.paths.dmg.parent() {
                     std::fs::create_dir_all(parent)?;
                 }
-                std::fs::rename(&self.paths.strudel_temp_dmg, &self.paths.dmg)?;
+                std::fs::rename(&self.paths.crumble_temp_dmg, &self.paths.dmg)?;
             }
         } else {
             self.notarize()?;

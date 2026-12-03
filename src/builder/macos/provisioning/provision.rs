@@ -125,7 +125,7 @@ impl MacosBuilder {
             bail!(
                 "`profile = \"auto\"` needs interactive confirmation and is unavailable in CI \
                  or without a terminal.\n\
-                 Run `strudel profile fetch --out profiles` locally, commit the copied profiles, \
+                 Run `crumble profile fetch --out profiles` locally, commit the copied profiles, \
                  and point `[provisioning] profile` (or an extension's \
                  `provisioning.profile`) at each file:{}\n\
                  Or create a profile manually at {PROFILES_URL} and point the setting at it.",
@@ -227,13 +227,13 @@ impl MacosBuilder {
                 format!(
                     "Changes need interactive confirmation, which is unavailable in CI or \
                      without a terminal.\n\
-                     Make them at {IDENTIFIERS_URL} and run strudel again."
+                     Make them at {IDENTIFIERS_URL} and run crumble again."
                 )
             } else {
                 format!(
                     "Changes need interactive confirmation, which is unavailable in CI or \
                      without a terminal.\n\
-                     Run `strudel profile fetch --out profiles` locally, commit the copied \
+                     Run `crumble profile fetch --out profiles` locally, commit the copied \
                      profiles, and point `[provisioning] profile` (or an extension's \
                      `provisioning.profile`) at each file:{}",
                     committed_profile_files(stale)
@@ -254,7 +254,7 @@ impl MacosBuilder {
         }
         if strict {
             bail!(
-                "Aborted: `profile = \"auto\"` needs a profile strudel doesn't have yet. Create \
+                "Aborted: `profile = \"auto\"` needs a profile crumble doesn't have yet. Create \
                  one manually at {PROFILES_URL} and point `[provisioning] profile` at it, or \
                  re-run and confirm."
             );
@@ -326,7 +326,7 @@ impl MacosBuilder {
                     device_ids: device_ids.clone(),
                     ..request.clone()
                 };
-                request.provision_for(client, &bundle_ref, &cert_ids, &self.paths.strudel_dir)?;
+                request.provision_for(client, &bundle_ref, &cert_ids, &self.paths.crumble_dir)?;
                 self.note(cformat!(
                     "<green>✔</green> Profile cached at {}",
                     request.cache_path.display()
@@ -408,7 +408,7 @@ fn collect_jobs<'a>(
 
 /// Suggested committed path of each stale profile, one per line.
 fn committed_profile_files(stale: &[StaleProfile]) -> String {
-    // `.strudel` is gitignored, so the cached profile cannot be committed
+    // `.crumble` is gitignored, so the cached profile cannot be committed
     // where it is. `profile fetch --out` copies it somewhere trackable.
     stale
         .iter()
@@ -466,7 +466,7 @@ mod tests {
             request: ProfileRequest::macos(
                 bundle_id.into(),
                 "A".into(),
-                PathBuf::from(format!("/x/.strudel/{bundle_id}.provisionprofile")),
+                PathBuf::from(format!("/x/.crumble/{bundle_id}.provisionprofile")),
             ),
             managed_by,
         }

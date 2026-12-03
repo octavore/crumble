@@ -29,7 +29,7 @@ pub(crate) struct DevicesCmd {
 #[derive(Subcommand)]
 enum DevicesAction {
     /// Register connected iOS devices on the portal (if not already) and
-    /// track them in .strudel/devices.toml. This is the common workflow for
+    /// track them in .crumble/devices.toml. This is the common workflow for
     /// adding a device you have plugged in.
     ///
     /// The device must be connected, unlocked, and trusted, with Developer
@@ -77,7 +77,7 @@ enum DevicesAction {
         platform: Option<Platform>,
     },
     /// Register a single device on the portal by UDID, without tracking it in
-    /// .strudel/devices.toml. Use this to register a device you don't have
+    /// .crumble/devices.toml. Use this to register a device you don't have
     /// connected (e.g. a teammate's); use `devices add` otherwise.
     ///
     /// A project with both iOS and macOS targets needs `--platform`. The first
@@ -151,7 +151,7 @@ fn add_platform(project: &ResolvedProject, platform: Option<Platform>) -> Result
         .filter(|p| first_target(project, *p).is_some())
         .collect();
     match present.as_slice() {
-        [] => bail!("No targets in strudel.toml"),
+        [] => bail!("No targets in crumble.toml"),
         [only] => Ok(Some(*only)),
         _ => Ok(None),
     }
@@ -204,7 +204,7 @@ impl DevicesCmd {
                     }
                 };
                 let cfg = first_target(&project, platform)
-                    .with_context(|| format!("No {} targets in strudel.toml", platform.label()))?;
+                    .with_context(|| format!("No {} targets in crumble.toml", platform.label()))?;
                 if let Some(udid) = udid {
                     // A dry run sends no requests, so the portal name is not read.
                     let name = match name {
@@ -225,7 +225,7 @@ impl DevicesCmd {
                         if !devices.is_empty() {
                             bail!(
                                 "`--device` selects connected iOS devices and does not apply to \
-                                 macOS. Run `strudel devices add` to add this Mac."
+                                 macOS. Run `crumble devices add` to add this Mac."
                             );
                         }
                         macos_builder(cfg, output)?.device_add_current(register)
@@ -248,7 +248,7 @@ impl DevicesCmd {
                 };
                 let platform = manual_platform(&project, platform)?;
                 let cfg = first_target(&project, platform)
-                    .with_context(|| format!("No {} targets in strudel.toml", platform.label()))?;
+                    .with_context(|| format!("No {} targets in crumble.toml", platform.label()))?;
                 match platform {
                     Platform::Macos => macos_builder(cfg, output)?.device_register(&name, &udid),
                     Platform::Ios => {

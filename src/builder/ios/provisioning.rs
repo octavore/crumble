@@ -46,7 +46,7 @@ impl IosBuilder {
             bundle_id: ext.bundle_id.clone(),
             cache_path: self
                 .paths
-                .strudel_dir
+                .crumble_dir
                 .join(format!("{}.mobileprovision", ext.bundle_id)),
             pinned: ext.provisioning_profile.clone(),
             entitlements_json_path: ext.entitlements_json_path.clone(),
@@ -57,10 +57,10 @@ impl IosBuilder {
 
     /// Fetch (or force-refresh) the development provisioning profile of the
     /// host and each extension, and write them to
-    /// `.strudel/<bundle_id>.mobileprovision`.
+    /// `.crumble/<bundle_id>.mobileprovision`.
     ///
     /// `out`, when given, also copies the fetched profiles into that
-    /// directory. `.strudel` is gitignored, so this is how a profile ends up
+    /// directory. `.crumble` is gitignored, so this is how a profile ends up
     /// somewhere trackable: commit the copy, then point `[provisioning]
     /// profile` at it directly for environments that can't run the
     /// interactive fetch.
@@ -205,7 +205,7 @@ impl IosBuilder {
         report_pinned_findings(
             check_pinned_profile(path, &expect, None),
             "Remove `[provisioning] profile` (or the extension's `provisioning.profile`) from \
-             strudel.toml to let strudel manage the profile automatically.",
+             crumble.toml to let crumble manage the profile automatically.",
         )
     }
 
@@ -237,8 +237,8 @@ impl IosBuilder {
         let device_set = DeviceSet::load_for(&self.paths.devices_toml, Platform::Ios)?;
         if device_set.device.is_empty() {
             bail!(
-                "No devices are tracked in .strudel/devices.toml.\n\
-                 Run `strudel devices add` first to register your device(s)."
+                "No devices are tracked in .crumble/devices.toml.\n\
+                 Run `crumble devices add` first to register your device(s)."
             );
         }
 
@@ -277,7 +277,7 @@ impl IosBuilder {
             "Creating provisioning profile \"{}\"...",
             request.name
         ));
-        request.provision_for(&client, &bundle_id_ref, &cert_ids, &self.paths.strudel_dir)?;
+        request.provision_for(&client, &bundle_id_ref, &cert_ids, &self.paths.crumble_dir)?;
         self.note(cformat!(
             "<green>✔</green> Profile cached at {}",
             request.cache_path.display()
@@ -315,9 +315,9 @@ impl IosBuilder {
                     device_ids.push(pd.id.clone());
                 },
                 None => bail!(
-                    "Device {} ({}) is in .strudel/devices.toml but not found on the \
+                    "Device {} ({}) is in .crumble/devices.toml but not found on the \
                      App Store Connect portal.\n\
-                     Run `strudel devices register --udid {} --name {:?} --platform ios` to \
+                     Run `crumble devices register --udid {} --name {:?} --platform ios` to \
                      register it.",
                     tracked.name,
                     tracked.udid,
@@ -403,7 +403,7 @@ mod tests {
             targets[1].cache_path,
             builder
                 .paths
-                .strudel_dir
+                .crumble_dir
                 .join("com.example.app.Autofill.mobileprovision")
         );
     }

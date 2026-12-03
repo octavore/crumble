@@ -103,7 +103,7 @@ impl MacosBuilder {
 
         let app_name = &self.cfg.app_name;
         let vol_name = format!("{app_name} {}", self.cfg.version);
-        let temp_dmg = &self.paths.strudel_temp_dmg;
+        let temp_dmg = &self.paths.crumble_temp_dmg;
         let temp_dmg_str = temp_dmg.to_str().unwrap();
 
         self.step("Creating DMG...");
@@ -117,7 +117,7 @@ impl MacosBuilder {
                 ));
                 return Ok(());
             }
-            fs::create_dir_all(&self.paths.strudel_dir)?;
+            fs::create_dir_all(&self.paths.crumble_dir)?;
             self.step("Configuring DMG window...");
             dmg::create(
                 &DmgSpec {
@@ -152,7 +152,7 @@ impl MacosBuilder {
                     staging_applications.display()
                 ));
             } else {
-                fs::create_dir_all(&self.paths.strudel_dir)?;
+                fs::create_dir_all(&self.paths.crumble_dir)?;
                 if staging.exists() {
                     fs::remove_dir_all(staging)?;
                 }
@@ -189,13 +189,13 @@ impl MacosBuilder {
     }
 
     pub fn notarize(&self) -> Result<()> {
-        let temp_dmg = &self.paths.strudel_temp_dmg;
+        let temp_dmg = &self.paths.crumble_temp_dmg;
         let temp_dmg_str = temp_dmg.to_str().unwrap();
 
         self.step("Submitting DMG for notarization...");
         self.note(cformat!(
             "<dim>Note: first-time notarization can take several hours. \
-             Press Ctrl-C to stop: run `strudel release --resume` to continue later.</dim>"
+             Press Ctrl-C to stop: run `crumble release --resume` to continue later.</dim>"
         ));
 
         let auth_args = self.notary_auth_args()?;

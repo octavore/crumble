@@ -25,8 +25,8 @@
 #
 # Publishing the resulting GitHub release as a pre-release (tags with a
 # "-beta.N" suffix are marked pre-release automatically, see release.yml)
-# updates the `strudel-beta` Homebrew formula instead of the stable
-# `strudel` formula — see homebrew.yml.
+# updates the `crumble-beta` Homebrew formula instead of the stable
+# `crumble` formula — see homebrew.yml.
 set -euo pipefail
 
 ARG="${1:?usage: axo release <major|minor|patch|beta|x.y.z>}"

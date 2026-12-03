@@ -20,7 +20,7 @@ pub(crate) struct ProfileCmd {
 
 #[derive(Subcommand)]
 enum ProfileAction {
-    /// Create or refresh strudel-managed provisioning profiles.
+    /// Create or refresh crumble-managed provisioning profiles.
     Fetch {
         /// Print commands without executing them
         #[arg(long)]
@@ -37,7 +37,7 @@ enum ProfileAction {
         /// Also copy the fetched profile(s) into this directory, so they can
         /// be committed and pointed at directly from `[provisioning] profile`
         /// in environments (CI in particular) that can't run the interactive
-        /// fetch. `.strudel` itself is always gitignored.
+        /// fetch. `.crumble` itself is always gitignored.
         #[arg(long)]
         out: Option<PathBuf>,
     },

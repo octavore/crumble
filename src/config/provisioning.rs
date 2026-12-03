@@ -28,7 +28,7 @@ pub struct ProvisioningSection {
     pub backend: Option<IosProvisioningBackend>,
 
     /// Profile to embed in the bundle: a path to an existing profile, or
-    /// `"auto"` to have strudel create and cache one for the bundle ID. On iOS
+    /// `"auto"` to have crumble create and cache one for the bundle ID. On iOS
     /// `"auto"` is a synonym for leaving this unset, since iOS already manages
     /// its profile unless a path is pinned.
     pub profile: Option<ProvisioningProfileSetting>,
@@ -36,14 +36,14 @@ pub struct ProvisioningSection {
     /// Capability display names (e.g. `"Push Notifications"`, `"HealthKit"`)
     /// to auto-enable on the bundle ID via the App Store Connect API, in
     /// addition to any inferred from `build.entitlements_json_path`. Only
-    /// capabilities strudel knows the ASC `CapabilityType` for can be listed
-    /// here. See `strudel help entitlements` for the supported set.
+    /// capabilities crumble knows the ASC `CapabilityType` for can be listed
+    /// here. See `crumble help entitlements` for the supported set.
     pub capabilities: Option<Vec<String>>,
 
     /// iCloud container identifiers (e.g. `"iCloud.com.example.app"`) to link
     /// to the bundle ID. A per-target value replaces the shared one, and
-    /// `containers = []` opts out. Containers are created with `strudel
-    /// icloud-containers create` and linked with `strudel icloud-containers
+    /// `containers = []` opts out. Containers are created with `crumble
+    /// icloud-containers create` and linked with `crumble icloud-containers
     /// link`, never during a build.
     pub containers: Option<Vec<String>>,
 }
@@ -74,25 +74,25 @@ impl ProvisioningSection {
     }
 }
 
-/// The literal value that opts a bundle ID into strudel-managed provisioning.
+/// The literal value that opts a bundle ID into crumble-managed provisioning.
 const AUTO: &str = "auto";
 
-/// A `profile` value: either a path to a profile strudel embeds
-/// unchanged, or the literal `"auto"`, which makes strudel fetch a Developer ID
-/// profile for the bundle ID and cache it under `.strudel`.
+/// A `profile` value: either a path to a profile crumble embeds
+/// unchanged, or the literal `"auto"`, which makes crumble fetch a Developer ID
+/// profile for the bundle ID and cache it under `.crumble`.
 ///
 /// A file actually named `auto` can still be pinned by writing a path that
 /// isn't the bare word, e.g. `"./auto"`.
 #[derive(Debug, Clone)]
 pub enum ProvisioningProfileSetting {
-    /// strudel creates, caches, and refreshes the profile.
+    /// crumble creates, caches, and refreshes the profile.
     Auto,
     /// A user-supplied profile, used as-is.
     Path(PathBuf),
 }
 
 impl ProvisioningProfileSetting {
-    /// Resolve to the profile path and whether strudel manages it. `Auto` maps
+    /// Resolve to the profile path and whether crumble manages it. `Auto` maps
     /// to the cache path for `bundle_id`, which may not exist yet; an explicit
     /// path resolves relative to the config file's directory, like every other
     /// user-supplied input path.
@@ -140,7 +140,7 @@ mod tests {
         assert!(managed);
         assert_eq!(
             path,
-            PathBuf::from("/src/.strudel/com.example.app.provisionprofile")
+            PathBuf::from("/src/.crumble/com.example.app.provisionprofile")
         );
     }
 

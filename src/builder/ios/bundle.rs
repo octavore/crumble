@@ -107,7 +107,7 @@ impl IosBuilder {
         }
 
         // A dict of the same name supplied via `info_json_path` is merged with
-        // the one strudel generates.
+        // the one crumble generates.
         let user_ns_extension = match info.remove("NSExtension") {
             Some(Value::Object(m)) => m,
             Some(_) => bail!(

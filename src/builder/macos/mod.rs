@@ -3,7 +3,7 @@
 //!
 //! - [`steps`] core pipeline stages (compile, embed, package, notarize)
 //! - [`bundle`] app and extension bundle assembly
-//! - [`provisioning`] strudel-managed Developer ID provisioning profiles and
+//! - [`provisioning`] crumble-managed Developer ID provisioning profiles and
 //!   capabilities
 //! - [`sign`] code signing
 //! - [`notarize`] DMG notarization submission, polling, and resume

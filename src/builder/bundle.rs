@@ -19,7 +19,7 @@ pub(crate) fn is_framework(path: &Path) -> bool {
 /// build artifact (e.g. a SwiftPM-generated resource bundle) rather than a
 /// source file living beside the config: `entry` is used as configured
 /// (resolves like any other path) unless it doesn't exist, in which case
-/// strudel falls back to `bin_dir/<file name>`, the current build's
+/// crumble falls back to `bin_dir/<file name>`, the current build's
 /// `.build/<triple>/release/` output, when that exists instead.
 pub(crate) fn resolve_build_artifact(entry: &Path, bin_dir: &Path) -> PathBuf {
     if entry.exists() {
@@ -38,9 +38,9 @@ pub(crate) fn resolve_build_artifact(entry: &Path, bin_dir: &Path) -> PathBuf {
     }
 }
 
-/// Build the extension's `NSExtension` dict by layering strudel's
+/// Build the extension's `NSExtension` dict by layering crumble's
 /// config-derived keys over `user_ns_ext` (an `NSExtension` object taken from
-/// `info_json_path`, empty if none). strudel owns `NSExtensionPointIdentifier`
+/// `info_json_path`, empty if none). crumble owns `NSExtensionPointIdentifier`
 /// and `NSExtensionPrincipalClass`; every other subkey the user provides
 /// (`NSExtensionAttributes`, `NSExtensionActivationRule`,
 /// `NSExtensionMainStoryboard`, etc) passes through untouched. For Safari web

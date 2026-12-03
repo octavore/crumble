@@ -59,17 +59,17 @@ impl MacosBuilder {
 
         let pid = std::process::id();
         let temp_dir = tempfile::Builder::new()
-            .prefix("strudel-keychain-")
+            .prefix("crumble-keychain-")
             .tempdir()
             .context("Failed to create temporary directory for keychain")?;
         let keychain = temp_dir
             .path()
-            .join("strudel.keychain-db")
+            .join("crumble.keychain-db")
             .to_string_lossy()
             .into_owned();
         // Locks the throwaway keychain; never leaves this process, and the
         // keychain is deleted on drop.
-        let kc_pw: SecretString = format!("strudel-{pid}").into();
+        let kc_pw: SecretString = format!("crumble-{pid}").into();
 
         if self.dry_run {
             self.echo(cformatdoc! {"
@@ -98,7 +98,7 @@ impl MacosBuilder {
             .decode(cert_b64.expose_secret().trim())
             .context("APPLE_CERTIFICATE is not valid base64")?;
 
-        let p12_path = temp_dir.path().join(format!("strudel-{pid}.p12"));
+        let p12_path = temp_dir.path().join(format!("crumble-{pid}.p12"));
         fs::write(&p12_path, &p12)
             .with_context(|| format!("Failed to write {}", p12_path.display()))?;
         let p12_str = p12_path.to_string_lossy().into_owned();

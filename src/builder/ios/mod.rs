@@ -31,7 +31,7 @@ enum IosTarget {
 impl IosBuilder {
     /// Compile the Simulator or device triple and assemble a `.app` bundle
     /// at `<build_dir>/ios-sim|ios-device/<target>.app`. Shared by device
-    /// builds, `strudel build` (Simulator assembly only), and `run --sim`
+    /// builds, `crumble build` (Simulator assembly only), and `run --sim`
     /// (Simulator assembly, then ad-hoc sign, install, and launch).
     fn compile_and_assemble(&self, target: IosTarget) -> Result<PathBuf> {
         let target_name = &self.cfg.target_name;

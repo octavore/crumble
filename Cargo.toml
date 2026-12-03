@@ -1,10 +1,10 @@
 [package]
-name = "strudel-cli"
+name = "crumble-cli"
 version.workspace = true
 edition = "2024"
 description = "Build and ship macOS/iOS apps without touching Xcode"
 readme = "README.md"
-repository = "https://github.com/octavore/strudel"
+repository = "https://github.com/octavore/crumble"
 license = "Apache-2.0"
 keywords = ["codesign", "dmg", "macos", "notarize", "swift"]
 categories = ["command-line-utilities", "development-tools::build-utils"]
@@ -17,17 +17,17 @@ members = [".", "crates/appleid", "crates/dmg", "crates/icon"]
 version = "0.8.0"
 
 [[bin]]
-name = "strudel"
+name = "crumble"
 path = "src/main.rs"
 
 [dependencies]
 anyhow = "1"
-appleid = {package = "strudel-appleid", path = "crates/appleid", version = "0.8.0" }
+appleid = {package = "crumble-appleid", path = "crates/appleid", version = "0.8.0" }
 base64 = "0.23"
 clap = {version = "4", features = ["derive"]}
 clml = { version = "0.3", features = ["anstream", "doc"] }
-dmg = {package = "strudel-dmg", path = "crates/dmg", version = "0.8.0" }
-icon = {package = "strudel-icon", path = "crates/icon", version = "0.8.0" }
+dmg = {package = "crumble-dmg", path = "crates/dmg", version = "0.8.0" }
+icon = {package = "crumble-icon", path = "crates/icon", version = "0.8.0" }
 image = {version = "0.25", default-features = false, features = ["png"]}
 indoc = "2"
 inquire = "0.9"

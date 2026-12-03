@@ -459,7 +459,7 @@ fn handle_two_factor(
         .unwrap_or(0);
     if ec != 0 {
         if ec == -21669 {
-            bail!("Incorrect verification code. Run `strudel login` to try again.");
+            bail!("Incorrect verification code. Run `crumble login` to try again.");
         }
         let em = dict
             .get("em")

@@ -1,9 +1,9 @@
 //! Persistent icon cache: app icon rendering (squircle compositing, `.icns`
 //! conversion, iOS asset-catalog generation) is one of the slower steps in a
 //! build, and its output only ever changes when the source image or icon
-//! settings change. Every `strudel build` starts with [`MacosBuilder::clean`]
+//! settings change. Every `crumble build` starts with [`MacosBuilder::clean`]
 //! wiping `build_dir`, so caching inside it is pointless; instead this caches
-//! under `.strudel/icon-cache/`, which `clean` never touches.
+//! under `.crumble/icon-cache/`, which `clean` never touches.
 //!
 //! The cache key is a SHA-256 digest of the source file's path, size, and
 //! mtime plus the icon settings that affect the output (scale, background,
@@ -17,7 +17,7 @@
 //! [`BuilderCore::icon_cached_dir`], which return the cached output on a hit
 //! and otherwise run the caller's generator and store its result. Entries are
 //! pruned by age: a hit refreshes its entry's mtime, and storing a new entry
-//! deletes entries unused for [`MAX_AGE`]. `strudel clean` removes the whole
+//! deletes entries unused for [`MAX_AGE`]. `crumble clean` removes the whole
 //! cache. In dry-run, the cache is bypassed.
 
 use std::fmt::Write as _;
@@ -95,7 +95,7 @@ impl BuilderCore {
     }
 
     fn icon_cache_root(&self) -> PathBuf {
-        self.paths.strudel_dir.join("icon-cache")
+        self.paths.crumble_dir.join("icon-cache")
     }
 
     /// Mark the entry containing `cached` as recently used. Best-effort.
@@ -125,7 +125,7 @@ impl BuilderCore {
         }
     }
 
-    /// Delete the whole icon cache, for `strudel clean`.
+    /// Delete the whole icon cache, for `crumble clean`.
     pub(super) fn clean_icon_cache(&self) -> Result<()> {
         let root = self.icon_cache_root();
         let prefix = if self.dry_run { "[dry-run] " } else { "" };

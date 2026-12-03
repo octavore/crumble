@@ -18,20 +18,20 @@ jobs:
           PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
           VERSION="${TAG#v}"
-          ARCHIVE="strudel-${TAG}-aarch64-apple-darwin.tar.gz"
+          ARCHIVE="crumble-${TAG}-aarch64-apple-darwin.tar.gz"
           URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/${ARCHIVE}"
 
           # Pre-releases (e.g. v1.2.4-beta.1) update the separate
-          # strudel-beta formula instead of the stable strudel formula, so
+          # crumble-beta formula instead of the stable crumble formula, so
           # `brew install` of the stable formula is never pointed at a beta.
           if [[ "$PRERELEASE" == "true" ]]; then
-            TEMPLATE=".github/formula/strudel-beta.rb"
-            FORMULA_PATH="Formula/strudel-beta.rb"
-            COMMIT_SUBJECT="strudel-beta"
+            TEMPLATE=".github/formula/crumble-beta.rb"
+            FORMULA_PATH="Formula/crumble-beta.rb"
+            COMMIT_SUBJECT="crumble-beta"
           else
-            TEMPLATE=".github/formula/strudel.rb"
-            FORMULA_PATH="Formula/strudel.rb"
-            COMMIT_SUBJECT="strudel"
+            TEMPLATE=".github/formula/crumble.rb"
+            FORMULA_PATH="Formula/crumble.rb"
+            COMMIT_SUBJECT="crumble"
           fi
 
           # The asset is now public; fetch it and recompute the hash so the

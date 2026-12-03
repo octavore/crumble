@@ -34,11 +34,11 @@ fn identity_name_for_hash(listing: &str, hash: &str) -> Option<String> {
 fn require_devices(set: &DeviceSet) -> Result<Vec<String>> {
     if set.device.is_empty() {
         bail!(
-            "No macOS devices are tracked in .strudel/devices.toml.\n\
+            "No macOS devices are tracked in .crumble/devices.toml.\n\
              A development profile lists the devices it can run on. Add this Mac with:\n  \
-             strudel devices add\n\
+             crumble devices add\n\
              Add another Mac with:\n  \
-             strudel devices add --udid <udid> --name <name> --platform macos"
+             crumble devices add --udid <udid> --name <name> --platform macos"
         );
     }
     Ok(set.udids().into_iter().map(str::to_string).collect())
@@ -56,9 +56,9 @@ pub(super) fn match_portal_devices(
         .map(|tracked| {
             let Some(found) = portal.iter().find(|d| d.udid == tracked.udid) else {
                 bail!(
-                    "Device {} ({}) is in .strudel/devices.toml but is not registered as a \
+                    "Device {} ({}) is in .crumble/devices.toml but is not registered as a \
                      macOS device on the App Store Connect portal.\n\
-                     Run `strudel devices register --udid {} --name {:?} --platform macos` to \
+                     Run `crumble devices register --udid {} --name {:?} --platform macos` to \
                      register it.",
                     tracked.name,
                     tracked.udid,
@@ -242,9 +242,9 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(err.contains("No macOS devices are tracked"), "{err}");
-        assert!(err.contains("strudel devices add\n"), "{err}");
+        assert!(err.contains("crumble devices add\n"), "{err}");
         assert!(
-            err.contains("strudel devices add --udid <udid> --name <name>"),
+            err.contains("crumble devices add --udid <udid> --name <name>"),
             "{err}"
         );
     }

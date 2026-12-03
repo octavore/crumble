@@ -16,7 +16,7 @@ use crate::shell::ShellCommand;
 impl IosBuilder {
     /// Build for one or more connected iOS devices, then install and launch.
     ///
-    /// Requires devices to be registered via `strudel devices add`. Auto-
+    /// Requires devices to be registered via `crumble devices add`. Auto-
     /// fetches and caches a development provisioning profile via the App Store
     /// Connect API when one is not already current. With `console`, attach to
     /// the app console after launch and stream it until the app exits.
@@ -297,7 +297,7 @@ impl IosBuilder {
         let authorized = check_identity_authorized(
             identity,
             &profile_plist,
-            "Run: strudel profile fetch --force",
+            "Run: crumble profile fetch --force",
         )?;
         if authorized == Some(true) {
             self.note(cformat!(
@@ -394,7 +394,7 @@ impl IosBuilder {
         bail!(
             "Signing identity {identity:?} not found in Keychain.\n\
              Valid identities:\n{}\n\
-             Set [ios] sign_identity in strudel.toml to match one of the above.",
+             Set [ios] sign_identity in crumble.toml to match one of the above.",
             valid_stdout.trim()
         );
     }

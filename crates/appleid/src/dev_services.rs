@@ -648,7 +648,7 @@ impl<'a> DevServicesClient<'a> {
 
         // Generate private key + CSR with openssl.
         let tmp = tempfile::Builder::new()
-            .prefix("strudel-")
+            .prefix("crumble-")
             .tempdir()
             .context("creating temp dir for CSR")?;
         let key_path = tmp.path().join("key.pem");
@@ -1133,7 +1133,7 @@ fn check_result_code(dict: &plist::Dictionary, action: &str) -> Result<()> {
             .and_then(|v| v.as_string())
             .unwrap_or("unknown error");
         if code == 1100 {
-            bail!("Apple session expired. Run `strudel login` to sign in again.");
+            bail!("Apple session expired. Run `crumble login` to sign in again.");
         }
         if code == RESULT_TEAM_NOT_ELIGIBLE {
             return Err(TeamNotEligible::new(action, msg).into());

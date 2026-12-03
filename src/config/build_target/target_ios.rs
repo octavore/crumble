@@ -37,11 +37,11 @@ impl IosDeviceFamily {
 #[derive(Debug, Default, Deserialize, Clone)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub struct IosSection {
-    /// iOS Simulator name for `strudel run --sim`. Default: `"iPhone 16"`.
+    /// iOS Simulator name for `crumble run --sim`. Default: `"iPhone 16"`.
     pub simulator: Option<String>,
 
-    /// Connected device name or UDID for `strudel run --device`.
-    /// If unset, strudel auto-detects the first connected device.
+    /// Connected device name or UDID for `crumble run --device`.
+    /// If unset, crumble auto-detects the first connected device.
     pub device: Option<String>,
 
     /// iOS deployment target (e.g. `"18.0"`). Default: `"18.0"`.

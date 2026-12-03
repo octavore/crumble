@@ -44,7 +44,7 @@ impl MacosBuilder {
             return Ok(());
         }
 
-        let hint = "Set identifiers in strudel.toml or the environment, and \
+        let hint = "Set identifiers in crumble.toml or the environment, and \
                     secrets (passwords, certificate) in the environment only. \
                     See the README's \"Signing & notarization\" section.";
 
@@ -198,7 +198,7 @@ impl MacosBuilder {
                 // identity is known before the build (not for
                 // APPLE_CERTIFICATE), so suggest an explicit refetch.
                 format!(
-                    "Recreate it: strudel profile fetch --force --target \"{}\"",
+                    "Recreate it: crumble profile fetch --force --target \"{}\"",
                     self.cfg.target_id
                 )
             } else {
@@ -208,7 +208,7 @@ impl MacosBuilder {
                     format!("`provisioning.profile` in the `[[extensions]]` entry for {bundle_id}")
                 };
                 format!(
-                    "It's pinned via {setting} in strudel.toml. Issue a new profile for this \
+                    "It's pinned via {setting} in crumble.toml. Issue a new profile for this \
                      certificate in the Apple Developer portal, or point {setting} the correct, \
                      valid profile."
                 )
@@ -249,7 +249,7 @@ impl MacosBuilder {
             println!("  {}", bad_keys.join("\n  "));
             println!();
             println!(
-                "The app may fail to launch. Set APPLE_SIGNING_IDENTITY env var or signing identity in strudel.toml to your Apple Development or Developer ID certificate, and ensure the corresponding provisioning profile includes these entitlements.",
+                "The app may fail to launch. Set APPLE_SIGNING_IDENTITY env var or signing identity in crumble.toml to your Apple Development or Developer ID certificate, and ensure the corresponding provisioning profile includes these entitlements.",
             );
         }
     }

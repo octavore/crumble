@@ -17,7 +17,7 @@ pub(super) struct IdentifierAssignment {
     pub values: Vec<String>,
 }
 
-/// Changes strudel makes for one bundle ID, shown before they are made.
+/// Changes crumble makes for one bundle ID, shown before they are made.
 #[derive(Debug, Clone)]
 pub(super) struct ProvisioningPlan {
     pub bundle_id: String,
@@ -40,7 +40,7 @@ pub(super) struct ProvisioningPlan {
     pub missing_entitlements: Vec<&'static str>,
     /// Config key or file that lists the capabilities.
     pub config_location: String,
-    /// Why strudel manages the profile.
+    /// Why crumble manages the profile.
     pub opt_in_reason: Option<String>,
 }
 
@@ -91,7 +91,7 @@ impl ProvisioningPlan {
             missing_entitlements,
             config_location: target
                 .map(|t| t.config_location.clone())
-                .unwrap_or_else(|| "strudel.toml".to_string()),
+                .unwrap_or_else(|| "crumble.toml".to_string()),
             opt_in_reason: stale.and_then(|s| opt_in_reason(s.profile.managed_by)),
         }
     }
@@ -110,7 +110,7 @@ impl ProvisioningPlan {
             })
             .map(|c| {
                 format!(
-                    "strudel has not verified whether {} requires a profile on macOS.",
+                    "crumble has not verified whether {} requires a profile on macOS.",
                     c.name
                 )
             })
@@ -139,7 +139,7 @@ impl ProvisioningPlan {
             ));
             if kind.needs_devices() {
                 lines.push(cformat!(
-                    "    Devices, from .strudel/devices.toml: <cyan>{}</cyan>.",
+                    "    Devices, from .crumble/devices.toml: <cyan>{}</cyan>.",
                     self.devices.join(", ")
                 ));
             }
@@ -174,7 +174,7 @@ impl ProvisioningPlan {
                 names.join(", ")
             ));
         }
-        // iCloud containers are linked by `strudel icloud-containers link`.
+        // iCloud containers are linked by `crumble icloud-containers link`.
         // Other identifiers are assigned on the portal.
         let (icloud, manual): (Vec<&IdentifierAssignment>, Vec<&IdentifierAssignment>) = self
             .identifiers
@@ -198,7 +198,7 @@ impl ProvisioningPlan {
         for id in icloud {
             lines.push(cformat!(
                 "<bold>Link iCloud containers:</bold> list {} in `containers` in \
-                 `[provisioning]`, then run `strudel icloud-containers link`.",
+                 `[provisioning]`, then run `crumble icloud-containers link`.",
                 id.values.join(", ")
             ));
         }
@@ -209,7 +209,7 @@ impl ProvisioningPlan {
     }
 }
 
-/// Why strudel manages a profile, for the confirmation prompt.
+/// Why crumble manages a profile, for the confirmation prompt.
 fn opt_in_reason(managed_by: ManagedBy) -> Option<String> {
     match managed_by {
         ManagedBy::Config => Some("`profile = \"auto\"` is set".to_string()),
@@ -349,7 +349,7 @@ mod tests {
         assert!(
             text.contains(
                 "Link iCloud containers: list iCloud.com.example in `containers` in \
-                 `[provisioning]`, then run `strudel icloud-containers link`."
+                 `[provisioning]`, then run `crumble icloud-containers link`."
             ),
             "{text}"
         );
@@ -364,9 +364,9 @@ mod tests {
         let plan = enable_plan(&t, &state(true, &[]));
         assert_eq!(
             plan.verification_notes(),
-            ["strudel has not verified whether Push Notifications requires a profile on macOS."]
+            ["crumble has not verified whether Push Notifications requires a profile on macOS."]
         );
-        assert!(plain(&plan).contains("Note: strudel has not verified"));
+        assert!(plain(&plan).contains("Note: crumble has not verified"));
     }
 
     #[test]
@@ -439,7 +439,7 @@ mod tests {
             "{text}"
         );
         assert!(
-            text.contains("Devices, from .strudel/devices.toml: AAA-111, BBB-222."),
+            text.contains("Devices, from .crumble/devices.toml: AAA-111, BBB-222."),
             "{text}"
         );
         assert!(
@@ -461,11 +461,11 @@ mod tests {
                 Bundle ID com.example.app:
                   - Enable capabilities: App Groups.
                   - Create a Mac development provisioning profile (MAC_APP_DEVELOPMENT) and cache it locally.
-                    Devices, from .strudel/devices.toml: AAA-111.
+                    Devices, from .crumble/devices.toml: AAA-111.
                     The signing identity decides the type. A name starting with \"Apple Development\" or \"Mac Developer\" uses MAC_APP_DEVELOPMENT.
                   The profile is managed because `profile = \"auto\"` is set.
                   Required capabilities, from the entitlements file entitlements.json: App Groups.
-                Note: strudel has not verified whether App Groups requires a profile on macOS."
+                Note: crumble has not verified whether App Groups requires a profile on macOS."
             }
         );
     }

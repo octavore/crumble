@@ -1,8 +1,8 @@
-# strudel.toml — multi-target example: macOS + iOS from one Swift package
+# crumble.toml — multi-target example: macOS + iOS from one Swift package
 #
 # This configuration builds two separate targets from the same repository:
-#   - macOS: `strudel build / run / release`
-#   - iOS:   `strudel run --sim / run --device`
+#   - macOS: `crumble build / run / release`
+#   - iOS:   `crumble run --sim / run --device`
 #
 # [apple] is shared across all targets. Per-target settings live inside each
 # [[target]] block.
@@ -16,7 +16,7 @@
 # api_issuer   = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 # api_key      = "2X9R4HXF34"
 # api_key_path = "AuthKey_2X9R4HXF34.p8"
-# apple_id     = "you@example.com"   # pre-fills `strudel login`
+# apple_id     = "you@example.com"   # pre-fills `crumble login`
 
 # Default iOS settings inherited by iOS targets.
 [ios]

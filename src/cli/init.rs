@@ -6,7 +6,7 @@ use crate::init;
 
 #[derive(clap::Args)]
 pub(crate) struct InitCmd {
-    /// Directory to create strudel.toml in (defaults to current directory)
+    /// Directory to create crumble.toml in (defaults to current directory)
     output_dir: Option<PathBuf>,
 }
 

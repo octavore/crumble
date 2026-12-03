@@ -5,7 +5,7 @@ use serde::Deserialize;
 
 use crate::config::utils::resolve_to;
 
-/// Parsed and path-resolved contents of `~/.config/strudel/config.toml`.
+/// Parsed and path-resolved contents of `~/.config/crumble/config.toml`.
 /// All `PathBuf` fields are absolute. Fields absent from the file are `None`.
 #[derive(Debug, Default, Clone)]
 pub struct GlobalConfig {
@@ -18,13 +18,13 @@ pub struct GlobalConfig {
 }
 
 fn base_dirs() -> xdg::BaseDirectories {
-    xdg::BaseDirectories::with_prefix("strudel")
+    xdg::BaseDirectories::with_prefix("crumble")
 }
 
 impl GlobalConfig {
     /// Loads from the XDG config location
-    /// (`$XDG_CONFIG_HOME/strudel/config.toml`, defaults to
-    /// `~/.config/strudel/config.toml`). Returns a default empty
+    /// (`$XDG_CONFIG_HOME/crumble/config.toml`, defaults to
+    /// `~/.config/crumble/config.toml`). Returns a default empty
     /// config when the file does not exist.
     pub fn load() -> Result<Self> {
         let Some(path) = base_dirs().find_config_file("config.toml") else {
@@ -60,10 +60,10 @@ impl GlobalConfig {
 }
 
 pub const GLOBAL_CONFIG_TEMPLATE: &str = indoc::indoc! {r#"
-    # strudel global config
+    # crumble global config
     #
     # Values here apply to all projects. Each can be overridden
-    # per-project in strudel.toml, or via the matching environment variable.
+    # per-project in crumble.toml, or via the matching environment variable.
     #
     # [apple]
     # identity     = "Developer ID Application: Your Name (XXXXXXXXXX)"
@@ -74,7 +74,7 @@ pub const GLOBAL_CONFIG_TEMPLATE: &str = indoc::indoc! {r#"
     # apple_id     = "you@example.com"
 "#};
 
-/// The on-disk `~/.config/strudel/config.toml`. Private; callers use
+/// The on-disk `~/.config/crumble/config.toml`. Private; callers use
 /// [`GlobalConfig`] after path resolution.
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -193,7 +193,7 @@ mod tests {
     #[test]
     fn load_gives_default_when_no_config_file_exists() {
         // No global config is the common case: a project that sets everything
-        // in strudel.toml must not be forced to create ~/.config/strudel.
+        // in crumble.toml must not be forced to create ~/.config/crumble.
         let dir = tempfile::TempDir::new().unwrap();
         with_xdg_config_home(dir.path(), || {
             let g = GlobalConfig::load().expect("a missing global config is not an error");
@@ -205,10 +205,10 @@ mod tests {
     #[test]
     fn load_reads_the_file_from_the_xdg_config_home() {
         let dir = tempfile::TempDir::new().unwrap();
-        let strudel_dir = dir.path().join("strudel");
-        std::fs::create_dir_all(&strudel_dir).unwrap();
+        let crumble_dir = dir.path().join("crumble");
+        std::fs::create_dir_all(&crumble_dir).unwrap();
         std::fs::write(
-            strudel_dir.join("config.toml"),
+            crumble_dir.join("config.toml"),
             indoc::indoc! {r#"
                 [apple]
                 identity = "Developer ID Application: Me (ABC123)"

@@ -395,7 +395,7 @@ pub(super) mod tests {
 
     #[test]
     fn a_required_udid_missing_from_the_profile_is_not_current() {
-        // This is what triggers a re-fetch after `strudel device register`.
+        // This is what triggers a re-fetch after `crumble device register`.
         let dict = valid_profile();
         assert_eq!(
             problems(&dict, &["AAA", "CCC"], TEAM_ID, &[]),

@@ -44,15 +44,15 @@ const STYLES: styling::Styles = styling::Styles::styled()
 
 #[derive(Parser)]
 #[command(
-    name = "strudel",
+    name = "crumble",
     about = "Build, sign, notarize, and package macOS/iOS Swift apps",
     version,
     styles = STYLES,
     disable_help_subcommand = true
 )]
 pub struct Cli {
-    /// Path to strudel.toml config file
-    #[arg(long, global = true, default_value = "strudel.toml")]
+    /// Path to crumble.toml config file
+    #[arg(long, global = true, default_value = "crumble.toml")]
     config: PathBuf,
 
     #[command(subcommand)]
@@ -61,13 +61,13 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Scaffold a strudel.toml in the given directory
+    /// Scaffold a crumble.toml in the given directory
     Init(InitCmd),
 
     /// Sign in with an Apple ID for free iOS provisioning (7-day profiles,
-    /// max 3 devices). Saves the session to ~/.local/share/strudel/. Run it
+    /// max 3 devices). Saves the session to ~/.local/share/crumble/. Run it
     /// again to add another Apple ID. Set [provisioning] backend = "free" in
-    /// strudel.toml to enable. Paid teams use a session only for
+    /// crumble.toml to enable. Paid teams use a session only for
     /// `icloud-containers`.
     #[command(args_conflicts_with_subcommands = true)]
     Login(LoginCmd),
@@ -89,12 +89,12 @@ enum Cmd {
 
     /* configuration commands */
     /// Manage tracked devices. Run with no subcommand to list the iOS and
-    /// macOS devices tracked in .strudel/devices.toml. `devices add` on a
+    /// macOS devices tracked in .crumble/devices.toml. `devices add` on a
     /// macOS target adds this Mac for macOS development profiles.
     #[command(args_conflicts_with_subcommands = true)]
     Devices(DevicesCmd),
-    /// Show provisioning-profile status for each target. Run `strudel profile
-    /// fetch` to create or refresh the strudel-managed profiles.
+    /// Show provisioning-profile status for each target. Run `crumble profile
+    /// fetch` to create or refresh the crumble-managed profiles.
     #[command(args_conflicts_with_subcommands = true)]
     Profile(ProfileCmd),
     /// Create and list iCloud containers on the team, and link them to App
@@ -103,18 +103,18 @@ enum Cmd {
     IcloudContainers(IcloudContainersCmd),
 
     /* helper commands */
-    /// Remove the strudel output directory and run `swift package clean`
+    /// Remove the crumble output directory and run `swift package clean`
     Clean(CleanCmd),
 
     /// Show or bump the project version (`config version`,
     /// `config increment-version`); `config global edit` manages the global
-    /// config (~/.config/strudel/config.toml).
+    /// config (~/.config/crumble/config.toml).
     Config(ConfigCmd),
     /// Render each target's configured app icon to a plain PNG (or copy it,
     /// for a path-based icon), for inspecting generated artwork without
     /// running a full build.
     Icon(IconCmd),
-    /// Install a skill file that points an AI coding agent at strudel docs
+    /// Install a skill file that points an AI coding agent at crumble docs
     /// or tooling for this project. `skill install` for usage.
     Skill(SkillCmd),
     /// Show overall status: local toolchain versions, global config, the

@@ -9,7 +9,7 @@ use crate::apple::appstore::AppStoreClient;
 use crate::builder::MacosBuilder;
 use crate::config::Platform;
 use crate::devices::{DeviceSet, confirm_add};
-use crate::paths::ensure_strudel_dir;
+use crate::paths::ensure_crumble_dir;
 
 /// Provisioning UDID in `system_profiler SPHardwareDataType -json` output.
 /// Falls back to the hardware UUID, which is the UDID on Intel Macs without a
@@ -66,7 +66,7 @@ pub(crate) fn current_mac() -> Result<CurrentMac> {
 
 impl MacosBuilder {
     /// Register this Mac on the portal and track it in
-    /// `.strudel/devices.toml`.
+    /// `.crumble/devices.toml`.
     pub fn device_add_current(&self, register: bool) -> Result<()> {
         let CurrentMac { name, udid, .. } = current_mac()?;
         cprintln!("Detected this Mac: <bold>{name}</bold> <cyan>[{udid}]</cyan>");
@@ -74,7 +74,7 @@ impl MacosBuilder {
     }
 
     /// Register a device on the portal as a macOS device, without tracking it
-    /// in `.strudel/devices.toml`. For a Mac that is not this one, such as a
+    /// in `.crumble/devices.toml`. For a Mac that is not this one, such as a
     /// teammate's.
     pub fn device_register(&self, name: &str, udid: &str) -> Result<()> {
         if self.dry_run {
@@ -92,13 +92,13 @@ impl MacosBuilder {
     }
 
     /// Register a device on the portal as a macOS device (if `register` is
-    /// set) and track it in `.strudel/devices.toml`.
+    /// set) and track it in `.crumble/devices.toml`.
     pub fn device_add_manual(&self, name: &str, udid: &str, register: bool) -> Result<()> {
         if self.dry_run {
             if register {
                 cprintln!("<dim>[dry-run]</dim> Would register {name} ({udid}) as a macOS device");
             }
-            cprintln!("<dim>[dry-run]</dim> Would add to .strudel/devices.toml");
+            cprintln!("<dim>[dry-run]</dim> Would add to .crumble/devices.toml");
             return Ok(());
         }
         confirm_add(&[(name, udid)], Platform::Macos, register)?;
@@ -114,7 +114,7 @@ impl MacosBuilder {
 
         let mut set = DeviceSet::load(&self.paths.devices_toml)?;
         set.upsert_on(name.to_string(), udid.to_string(), Platform::Macos);
-        ensure_strudel_dir(&self.paths.strudel_dir)?;
+        ensure_crumble_dir(&self.paths.crumble_dir)?;
         set.save(&self.paths.devices_toml)?;
 
         cprintln!(

@@ -1,10 +1,10 @@
 [package]
-name = "strudel-icon"
+name = "crumble-icon"
 version.workspace = true
 edition = "2024"
 description = "Composite macOS-style squircle app icons from foreground artwork"
 readme = "README.md"
-repository = "https://github.com/octavore/strudel"
+repository = "https://github.com/octavore/crumble"
 license = "Apache-2.0"
 
 [dependencies]

@@ -120,7 +120,7 @@ impl MacosBuilder {
                 bail!(
                     "Notarization timed out after {}s.\n\
                      Submission ID: {uuid}\n\
-                     Run `strudel release --resume` to continue when Apple finishes processing.",
+                     Run `crumble release --resume` to continue when Apple finishes processing.",
                     self.cfg.notarize_timeout
                 );
             }
@@ -240,12 +240,12 @@ impl MacosBuilder {
     }
 
     fn find_pending_submissions(&self) -> Result<Vec<(String, NotarizationState)>> {
-        let strudel_dir = &self.paths.strudel_dir;
-        if !strudel_dir.exists() {
+        let crumble_dir = &self.paths.crumble_dir;
+        if !crumble_dir.exists() {
             return Ok(vec![]);
         }
         let mut results = vec![];
-        for entry in fs::read_dir(strudel_dir)? {
+        for entry in fs::read_dir(crumble_dir)? {
             let entry = entry?;
             if !entry.file_type()?.is_dir() {
                 continue;
@@ -270,7 +270,7 @@ impl MacosBuilder {
         let (uuid, state) = if uuid_hint.is_empty() {
             match pending.len() {
                 // no pending submissions
-                0 => bail!("No pending notarization found in .strudel"),
+                0 => bail!("No pending notarization found in .crumble"),
 
                 // exactly one: assume that's the one to resume
                 1 => pending.into_iter().next().unwrap(),
@@ -287,7 +287,7 @@ impl MacosBuilder {
                         );
                     }
                     let most_recent = &pending[0].0;
-                    bail!("Run: strudel release --resume {most_recent}");
+                    bail!("Run: crumble release --resume {most_recent}");
                 },
             }
         } else {

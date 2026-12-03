@@ -1,7 +1,7 @@
-# strudel build configuration
+# crumble build configuration
 #
-# This example shows a flat, single-target strudel.toml, which always builds for macOS.
-# For iOS or a macOS + iOS apps, see examples/MultiTargetApp/strudel.toml.
+# This example shows a flat, single-target crumble.toml, which always builds for macOS.
+# For iOS or a macOS + iOS apps, see examples/MultiTargetApp/crumble.toml.
 
 [app]
 name         = "HelloWorld"
@@ -59,7 +59,7 @@ build_number = "1"
 # api_key_path     = "AuthKey_2X9R4HXF34.p8"
 # notarize_timeout = 600
 
-# DMG window configuration for `strudel release`.
+# DMG window configuration for `crumble release`.
 # A styled Finder window is applied by default. Uncomment [dmg] to override specific
 # fields, or set plain = true for an unstyled dmg.
 # [dmg]

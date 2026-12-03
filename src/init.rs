@@ -8,7 +8,7 @@ use crate::apple::provisioning;
 use crate::config::{
     IosProvisioningBackend, generate_initial_toml, generate_initial_toml_with_ios,
 };
-use crate::paths::StrudelData;
+use crate::paths::CrumbleData;
 
 fn prompt(question: &str, default: Option<&str>) -> Result<String> {
     match default {
@@ -50,7 +50,7 @@ fn generate_package_swift(app_name: &str) -> String {
 }
 
 pub fn run_init(output_dir: &Path) -> Result<()> {
-    let out_path = output_dir.join("strudel.toml");
+    let out_path = output_dir.join("crumble.toml");
     if out_path.exists() {
         bail!(
             "{} already exists. Remove it first or choose a different directory.",
@@ -58,7 +58,7 @@ pub fn run_init(output_dir: &Path) -> Result<()> {
         );
     }
 
-    println!("Initializing strudel build config...\n");
+    println!("Initializing crumble build config...\n");
 
     let app_name = prompt("App name", Some("MyApp"))?;
     let default_id = format!("com.example.{}", app_name.to_lowercase());
@@ -84,17 +84,17 @@ pub fn run_init(output_dir: &Path) -> Result<()> {
             IosProvisioningBackend::AppStoreConnect
         };
 
-        let already_signed_in = StrudelData::locate()
+        let already_signed_in = CrumbleData::locate()
             .and_then(|data| crate::apple::accounts::list(&data))
             .map(|accounts| !accounts.is_empty())
             .unwrap_or(false);
         if matches!(provisioning, IosProvisioningBackend::Free) && !already_signed_in {
             let sign_in_now = inquire::Confirm::new("Sign in with your Apple ID now?")
                 .with_default(true)
-                .with_help_message("You can also run `strudel login` later")
+                .with_help_message("You can also run `crumble login` later")
                 .prompt()?;
             if sign_in_now && let Err(e) = provisioning::login(None) {
-                eprintln!("Sign-in failed: {e:#}\nYou can run `strudel login` later.");
+                eprintln!("Sign-in failed: {e:#}\nYou can run `crumble login` later.");
             }
         }
 
@@ -127,8 +127,8 @@ pub fn run_init(output_dir: &Path) -> Result<()> {
             indoc::indoc! {"
             # Swift package manager build artifacts
             .build/
-            # strudel cache and intermediate build outputs
-            .strudel/
+            # crumble cache and intermediate build outputs
+            .crumble/
         "},
         )?;
         cprintln!("Created <dim>{}</dim>", gitignore_path.display());
@@ -136,16 +136,16 @@ pub fn run_init(output_dir: &Path) -> Result<()> {
 
     println!("\nNext steps:");
     if include_macos {
-        cprintln!("  <blue>strudel build</blue>          # build + sign (ad-hoc if no identity)");
-        cprintln!("  <blue>strudel run</blue>            # build + sign + open");
-        cprintln!("  <blue>strudel release</blue>        # full release (sign, notarize, DMG)");
+        cprintln!("  <blue>crumble build</blue>          # build + sign (ad-hoc if no identity)");
+        cprintln!("  <blue>crumble run</blue>            # build + sign + open");
+        cprintln!("  <blue>crumble release</blue>        # full release (sign, notarize, DMG)");
     }
     if include_ios {
-        cprintln!("  <blue>strudel run --sim</blue>      # build and run in the iOS Simulator");
+        cprintln!("  <blue>crumble run --sim</blue>      # build and run in the iOS Simulator");
         cprintln!(
-            "  <blue>strudel devices add</blue>    # register a device and fetch a provisioning profile"
+            "  <blue>crumble devices add</blue>    # register a device and fetch a provisioning profile"
         );
-        cprintln!("  <blue>strudel run --device</blue>   # build, install, and launch on a device");
+        cprintln!("  <blue>crumble run --device</blue>   # build, install, and launch on a device");
     }
 
     Ok(())
@@ -167,7 +167,7 @@ mod tests {
     fn run_init_refuses_to_overwrite() {
         // TempDir cleans up on drop, including when an assertion below panics.
         let dir = tempfile::TempDir::new().unwrap();
-        let config = dir.path().join("strudel.toml");
+        let config = dir.path().join("crumble.toml");
         std::fs::write(&config, "existing").unwrap();
 
         let err = run_init(dir.path()).expect_err("must refuse to overwrite");

@@ -21,7 +21,7 @@ use crate::config::resolved::{
 use crate::config::utils::{env_or_global, resolve_path, resolve_to};
 use crate::config::{ExtensionKind, IosDeviceFamily, IosProvisioningBackend, ResolvedConfig};
 
-/// The on-disk `strudel.toml`. Single-target configs use the flat form
+/// The on-disk `crumble.toml`. Single-target configs use the flat form
 /// (`[app]`, `[build]`, `[dmg]`) and are always macOS; multiple or non-macOS
 /// targets use `[[target]]`, each tagged with its own `platform`.
 #[derive(Debug, Clone)]
@@ -87,7 +87,7 @@ fn reject_moved_keys(value: &toml::Value) -> Result<()> {
                 .try_fold(table, |t, key| t.get(key))
                 .is_some();
             if found {
-                bail!("`{path}`{place} moved to {new}. See `strudel help config`.");
+                bail!("`{path}`{place} moved to {new}. See `crumble help config`.");
             }
         }
     }
@@ -145,7 +145,7 @@ pub struct SingleBuildConfig {
     pub dmg: Option<DmgSection>,
 
     /// Profile, capabilities, and containers for the bundle ID. See
-    /// `strudel help entitlements`.
+    /// `crumble help entitlements`.
     #[serde(default)]
     pub provisioning: ProvisioningSection,
 
@@ -301,7 +301,7 @@ fn ensure_unique_target_ids(targets: &[ResolvedConfig]) -> Result<()> {
 }
 
 /// `APPLE_SIGNING_IDENTITY` and `APPLE_CERTIFICATE` are mutually exclusive:
-/// when a certificate is supplied, strudel imports it into a temporary
+/// when a certificate is supplied, crumble imports it into a temporary
 /// keychain and derives the signing identity from it, so an explicit
 /// identity env var alongside it is an ambiguous, likely-accidental input.
 fn reject_conflicting_signing_inputs(
@@ -311,7 +311,7 @@ fn reject_conflicting_signing_inputs(
     if has_certificate && identity_env_is_set {
         bail!(
             "APPLE_SIGNING_IDENTITY and APPLE_CERTIFICATE are mutually exclusive: when \
-             APPLE_CERTIFICATE is set, strudel imports it into a temporary keychain and \
+             APPLE_CERTIFICATE is set, crumble imports it into a temporary keychain and \
              derives the signing identity from it automatically. Unset APPLE_SIGNING_IDENTITY \
              to sign with the imported certificate, or unset APPLE_CERTIFICATE to sign with an \
              identity already present in your keychain."
@@ -453,7 +453,7 @@ fn resolve_target(
         std::env::var("APPLE_SIGNING_IDENTITY").is_ok(),
     )?;
 
-    // Identifiers: env var > strudel.toml > global config. A certificate
+    // Identifiers: env var > crumble.toml > global config. A certificate
     // (env-only) always wins over any project/global identity default: the
     // real identity is derived from the imported certificate at build time.
     let sign_identity = if has_certificate {
@@ -591,8 +591,8 @@ pub struct NotaryAuth {
 // todo: optionally generate ios/ios+macos configs
 pub fn generate_initial_toml(app_name: &str, bundle_id: &str, version: &str) -> String {
     formatdoc! {r##"
-        # strudel build configuration
-        # See `strudel help config` for the full list of options.
+        # crumble build configuration
+        # See `crumble help config` for the full list of options.
 
         [app]
         name         = "{app_name}"
@@ -618,7 +618,7 @@ pub fn generate_initial_toml(app_name: &str, bundle_id: &str, version: &str) -> 
         # api_key      = "2X9R4HXF34"
         # api_key_path = "AuthKey_2X9R4HXF34.p8"
 
-        # A DMG with a styled Finder window is created by default for `strudel release`.
+        # A DMG with a styled Finder window is created by default for `crumble release`.
         # See help for customizing the DMG window.
         # Set plain = true for a plain unstyled DMG instead.
         # [dmg]
@@ -656,8 +656,8 @@ pub fn generate_initial_toml_with_ios(
     };
 
     formatdoc! {r#"
-        # strudel build configuration
-        # See `strudel help config` for the full list of options.
+        # crumble build configuration
+        # See `crumble help config` for the full list of options.
 
         # Apple developer identifiers, used for signing and notarization.
         # Can also be set via env vars.
@@ -703,8 +703,8 @@ mod tests {
     #[test]
     fn generated_toml_parses_and_resolves() {
         // The scaffolded file must be valid input to the config loader, and it
-        // must resolve cleanly: otherwise `strudel init` produces a file that
-        // `strudel build` rejects. Resolving subsumes parsing, so one test
+        // must resolve cleanly: otherwise `crumble init` produces a file that
+        // `crumble build` rejects. Resolving subsumes parsing, so one test
         // covers both halves.
         let t = generate_initial_toml("MyApp", "com.example.myapp", "1.2.3");
         let cfg: BuildConfig = toml::from_str(&t).expect("scaffolded TOML must parse");
@@ -853,7 +853,7 @@ mod tests {
         assert_eq!(
             r.provisioning_profile,
             Some(PathBuf::from(
-                "/cfg/src/.strudel/com.example.x.provisionprofile"
+                "/cfg/src/.crumble/com.example.x.provisionprofile"
             ))
         );
         // Each extension is provisioned against its own bundle ID; the host's
@@ -862,7 +862,7 @@ mod tests {
         assert_eq!(
             r.extensions[0].provisioning_profile,
             Some(PathBuf::from(
-                "/cfg/src/.strudel/com.example.x.ext.provisionprofile"
+                "/cfg/src/.crumble/com.example.x.ext.provisionprofile"
             ))
         );
     }

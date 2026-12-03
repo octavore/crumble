@@ -23,7 +23,7 @@ use crate::apple::fingerprint::parse_fingerprint;
 use crate::builder::BuilderCore;
 use crate::builder::keychain::parse_identity_line;
 use crate::config::Platform;
-use crate::paths::ensure_strudel_dir;
+use crate::paths::ensure_crumble_dir;
 
 /// Developer Portal page for bundle IDs and their capabilities.
 pub const IDENTIFIERS_URL: &str = "https://developer.apple.com/account/resources/identifiers/list";
@@ -63,7 +63,7 @@ impl CertKind {
     }
 }
 
-/// Kind of macOS profile strudel creates. The signing identity name decides
+/// Kind of macOS profile crumble creates. The signing identity name decides
 /// it, since a profile only authorizes signatures made with a certificate it
 /// embeds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -142,7 +142,7 @@ impl MacosProfileKind {
     }
 }
 
-/// One provisioning profile strudel manages, for the host app or for a single
+/// One provisioning profile crumble manages, for the host app or for a single
 /// extension. Both platforms describe their profiles this way and share
 /// [`ProfileRequest::stale_reason`] and [`ProfileRequest::provision_for`]; the
 /// platform differences live entirely in these fields.
@@ -184,7 +184,7 @@ impl ProfileRequest {
 
     /// A Developer ID profile for a macOS bundle ID.
     pub fn macos(bundle_id: String, label: String, cache_path: PathBuf) -> Self {
-        let name = format!("[strudel] {label} Developer ID");
+        let name = format!("[crumble] {label} Developer ID");
         ProfileRequest {
             bundle_id,
             label,
@@ -207,8 +207,8 @@ impl ProfileRequest {
     /// [`ProfileRequest::provision_for`].
     pub fn with_macos_kind(mut self, kind: MacosProfileKind, udids: Vec<String>) -> Self {
         self.name = match kind {
-            MacosProfileKind::DeveloperId => format!("[strudel] {} Developer ID", self.label),
-            MacosProfileKind::Development => format!("[strudel] {} Mac Development", self.label),
+            MacosProfileKind::DeveloperId => format!("[crumble] {} Developer ID", self.label),
+            MacosProfileKind::Development => format!("[crumble] {} Mac Development", self.label),
         };
         self.profile_type = kind.profile_type();
         self.macos_kind = Some(kind);
@@ -229,7 +229,7 @@ impl ProfileRequest {
         cache_path: PathBuf,
         required_udids: Vec<String>,
     ) -> Self {
-        let name = format!("[strudel] {label} Development");
+        let name = format!("[crumble] {label} Development");
         ProfileRequest {
             bundle_id,
             label,
@@ -275,7 +275,7 @@ impl ProfileRequest {
         client: &AppStoreClient,
         bundle_id_ref: &str,
         cert_ids: &[String],
-        strudel_dir: &Path,
+        crumble_dir: &Path,
     ) -> Result<()> {
         let bytes = client.create_profile(
             &self.name,
@@ -284,7 +284,7 @@ impl ProfileRequest {
             cert_ids,
             &self.device_ids,
         )?;
-        ensure_strudel_dir(strudel_dir)?;
+        ensure_crumble_dir(crumble_dir)?;
         std::fs::write(&self.cache_path, &bytes).with_context(|| {
             format!(
                 "Failed to write provisioning profile to {}",
@@ -295,8 +295,8 @@ impl ProfileRequest {
 }
 
 impl BuilderCore {
-    /// Copy each of `profiles` into `out` for `strudel profile fetch --out`.
-    /// `.strudel` is gitignored, so this is how a profile ends up somewhere
+    /// Copy each of `profiles` into `out` for `crumble profile fetch --out`.
+    /// `.crumble` is gitignored, so this is how a profile ends up somewhere
     /// it can be committed and pinned. A dry run only reports the copy.
     pub(crate) fn copy_profiles(&self, profiles: &[&Path], out: &Path) -> Result<()> {
         if self.dry_run {
@@ -430,7 +430,7 @@ pub fn application_identifier(entitlements: &plist::Dictionary) -> Option<&str> 
 /// chosen from the identity produces a bundle that passes local
 /// verification (`codesign --verify --deep --strict`) yet is silently
 /// refused by the OS at launch/install time, since the profile can't be
-/// bound to a signature it doesn't authorize - see the strudel README's
+/// bound to a signature it doesn't authorize - see the crumble README's
 /// "Signing & notarization" section. Shared by the iOS device and macOS
 /// signing pipelines.
 ///
@@ -441,8 +441,8 @@ pub fn application_identifier(entitlements: &plist::Dictionary) -> Option<&str> 
 /// certificate is listed.
 ///
 /// `remedy` is appended to the error and should tell the caller's platform
-/// how to get a profile that actually authorizes `identity`: `strudel profile
-/// fetch --force` for a strudel-managed profile, or a new profile from the
+/// how to get a profile that actually authorizes `identity`: `crumble profile
+/// fetch --force` for a crumble-managed profile, or a new profile from the
 /// Apple Developer portal for a pinned one.
 pub fn check_identity_authorized(
     identity: &str,
@@ -535,7 +535,7 @@ mod tests {
     fn development_kind_sets_type_name_and_required_devices() {
         let r = request().with_macos_kind(MacosProfileKind::Development, vec!["AAA".into()]);
         assert_eq!(r.profile_type, "MAC_APP_DEVELOPMENT");
-        assert_eq!(r.name, "[strudel] App Mac Development");
+        assert_eq!(r.name, "[crumble] App Mac Development");
         assert_eq!(r.required_udids, ["AAA"]);
     }
 
@@ -543,7 +543,7 @@ mod tests {
     fn developer_id_kind_drops_required_devices() {
         let r = request().with_macos_kind(MacosProfileKind::DeveloperId, vec!["AAA".into()]);
         assert_eq!(r.profile_type, "MAC_APP_DIRECT");
-        assert_eq!(r.name, "[strudel] App Developer ID");
+        assert_eq!(r.name, "[crumble] App Developer ID");
         assert!(r.required_udids.is_empty());
     }
 

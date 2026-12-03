@@ -1,4 +1,4 @@
-project_name = "strudel-build"
+project_name = "crumble"
 
 [profiles.crates.env]
 CARGO_REGISTRY_TOKEN = "axo://projects/crates-io/api-token"
@@ -15,16 +15,16 @@ lint = "cargo clippy --workspace --all-targets --locked -- -D warnings"
 ci = [":check", ":lint", ":lint:md", ":test"]
 release = "./scripts/release.sh"
 
-"example:hello-world" = "cargo run -- --config examples/HelloWorldApp/strudel.toml run"
-"example:menu-bar" = "cargo run -- --config examples/MenuBarApp/strudel.toml run"
-"example:multi-target" = "cargo run -- --config examples/MultiTargetApp/strudel.toml run"
-"example:safari-extension" = "cargo run -- --config examples/SafariExtension/strudel.toml run"
+"example:hello-world" = "cargo run -- --config examples/HelloWorldApp/crumble.toml run"
+"example:menu-bar" = "cargo run -- --config examples/MenuBarApp/crumble.toml run"
+"example:multi-target" = "cargo run -- --config examples/MultiTargetApp/crumble.toml run"
+"example:safari-extension" = "cargo run -- --config examples/SafariExtension/crumble.toml run"
 
 "crates:publish:dry-run" = "cargo publish --workspace --locked --dry-run"
-"crates:publish:appleid" = { command = "cargo publish --locked -p strudel-appleid", profile = "crates" }
-"crates:publish:dmg" = { command = "cargo publish --locked -p strudel-dmg", profile = "crates" }
-"crates:publish:icon" = { command = "cargo publish --locked -p strudel-icon", profile = "crates" }
-"crates:publish:cli" = { command = "cargo publish --locked -p strudel-cli", profile = "crates" }
+"crates:publish:appleid" = { command = "cargo publish --locked -p crumble-appleid", profile = "crates" }
+"crates:publish:dmg" = { command = "cargo publish --locked -p crumble-dmg", profile = "crates" }
+"crates:publish:icon" = { command = "cargo publish --locked -p crumble-icon", profile = "crates" }
+"crates:publish:cli" = { command = "cargo publish --locked -p crumble-cli", profile = "crates" }
 
 "crates:publish" = {
   command = [

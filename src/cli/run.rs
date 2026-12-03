@@ -25,7 +25,7 @@ pub(crate) struct RunCmd {
     /// Optionally give a device name or UDID; may be repeated to install on
     /// multiple devices. With no name, auto-selects the sole registered
     /// device (or the sole connected device if none are registered). Run
-    /// `strudel devices add` first to register your device(s).
+    /// `crumble devices add` first to register your device(s).
     #[arg(long = "device", num_args = 0..=1, default_missing_value = "")]
     device: Vec<String>,
 

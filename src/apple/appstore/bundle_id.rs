@@ -55,7 +55,7 @@ impl AppStoreClient {
             if api_status(&e) == Some(403) {
                     bail!(
                         "Insufficient permissions to create bundle ID {bundle_id}. \
-                         An API key with the Admin role is required to be able to manage bundle IDs on the App Store Connect portal. You can also create the bundle ID manually at https://developer.apple.com/account/resources/identifiers/list and run strudel again."
+                         An API key with the Admin role is required to be able to manage bundle IDs on the App Store Connect portal. You can also create the bundle ID manually at https://developer.apple.com/account/resources/identifiers/list and run crumble again."
                     )
                 } else {
                     Err(e)

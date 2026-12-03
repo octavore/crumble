@@ -26,14 +26,14 @@ struct SimctlDevice {
 
 impl IosBuilder {
     /// Compile the iOS Simulator triple and assemble a `.app` bundle at
-    /// `<build_dir>/ios-sim/<target>.app`. Shared by `strudel build` (assembly
-    /// only) and `strudel run --sim` (assembly, then ad-hoc sign, install, and
+    /// `<build_dir>/ios-sim/<target>.app`. Shared by `crumble build` (assembly
+    /// only) and `crumble run --sim` (assembly, then ad-hoc sign, install, and
     /// launch).
     fn build_sim_bundle(&self) -> Result<PathBuf> {
         self.compile_and_assemble(IosTarget::Simulator)
     }
 
-    /// `strudel build` for an iOS target: assemble a `.app` for the Simulator
+    /// `crumble build` for an iOS target: assemble a `.app` for the Simulator
     /// triple. No signing, install, or launch. See `run --sim` for that.
     pub fn build(&self) -> Result<()> {
         let app_bundle = self.build_sim_bundle()?;
@@ -111,7 +111,7 @@ impl IosBuilder {
         if !self.dry_run {
             cprintln!(
                 "\n<yellow>warning:</yellow> Signed ad-hoc for the Simulator; this build \
-                 cannot be distributed. See <blue>strudel help signing</>."
+                 cannot be distributed. See <blue>crumble help signing</>."
             );
             self.note(self.log_stream_hint(None));
         }

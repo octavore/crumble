@@ -537,6 +537,84 @@ dependencies = [
 ]
 
 [[package]]
+name = "crumble-appleid"
+version = "0.8.0"
+dependencies = [
+ "aes",
+ "aes-gcm",
+ "anyhow",
+ "base64 0.23.1",
+ "cbc",
+ "chrono",
+ "hmac 0.13.0",
+ "num-bigint 0.5.1",
+ "objc2",
+ "objc2-foundation",
+ "pbkdf2",
+ "plist",
+ "rand 0.10.2",
+ "serde",
+ "serde_bytes",
+ "serde_json",
+ "sha2 0.11.0",
+ "tempfile",
+ "ureq",
+ "uuid",
+]
+
+[[package]]
+name = "crumble-cli"
+version = "0.8.0"
+dependencies = [
+ "anstream",
+ "anyhow",
+ "base64 0.23.1",
+ "clap",
+ "clml",
+ "crumble-appleid",
+ "crumble-dmg",
+ "crumble-icon",
+ "image",
+ "indoc",
+ "inquire",
+ "jsonwebtoken",
+ "plist",
+ "regex",
+ "secrecy",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "shellexpand",
+ "temp-env",
+ "tempfile",
+ "toml",
+ "toml_edit",
+ "ureq",
+ "xdg",
+]
+
+[[package]]
+name = "crumble-dmg"
+version = "0.8.0"
+dependencies = [
+ "anyhow",
+ "binrw",
+ "plist",
+ "tempfile",
+]
+
+[[package]]
+name = "crumble-icon"
+version = "0.8.0"
+dependencies = [
+ "image",
+ "resvg",
+ "tempfile",
+ "thiserror",
+ "tiny-skia",
+]
+
+[[package]]
 name = "crypto-bigint"
 version = "0.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2522,84 +2600,6 @@ name = "strsim"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
-
-[[package]]
-name = "strudel-appleid"
-version = "0.8.0"
-dependencies = [
- "aes",
- "aes-gcm",
- "anyhow",
- "base64 0.23.1",
- "cbc",
- "chrono",
- "hmac 0.13.0",
- "num-bigint 0.5.1",
- "objc2",
- "objc2-foundation",
- "pbkdf2",
- "plist",
- "rand 0.10.2",
- "serde",
- "serde_bytes",
- "serde_json",
- "sha2 0.11.0",
- "tempfile",
- "ureq",
- "uuid",
-]
-
-[[package]]
-name = "strudel-cli"
-version = "0.8.0"
-dependencies = [
- "anstream",
- "anyhow",
- "base64 0.23.1",
- "clap",
- "clml",
- "image",
- "indoc",
- "inquire",
- "jsonwebtoken",
- "plist",
- "regex",
- "secrecy",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "shellexpand",
- "strudel-appleid",
- "strudel-dmg",
- "strudel-icon",
- "temp-env",
- "tempfile",
- "toml",
- "toml_edit",
- "ureq",
- "xdg",
-]
-
-[[package]]
-name = "strudel-dmg"
-version = "0.8.0"
-dependencies = [
- "anyhow",
- "binrw",
- "plist",
- "tempfile",
-]
-
-[[package]]
-name = "strudel-icon"
-version = "0.8.0"
-dependencies = [
- "image",
- "resvg",
- "tempfile",
- "thiserror",
- "tiny-skia",
-]
 
 [[package]]
 name = "subtle"

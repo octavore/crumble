@@ -28,7 +28,7 @@ impl AppStoreClient {
         let list: ListEnvelope<Attrs<CapAttrs>> = self.get_json(&format!(
             "/v1/bundleIds/{bundle_id_resource_id}/bundleIdCapabilities"
         ))?;
-        // Values missing from `CapabilityType` are not managed by strudel.
+        // Values missing from `CapabilityType` are not managed by crumble.
         Ok(list
             .data
             .into_iter()
@@ -74,7 +74,7 @@ impl AppStoreClient {
                          An API key with the Admin role is required to manage capabilities \
                          on the App Store Connect portal. You can also enable it manually at \
                          https://developer.apple.com/account/resources/identifiers/list and \
-                         run strudel again."
+                         run crumble again."
                     ))
                 } else {
                     e

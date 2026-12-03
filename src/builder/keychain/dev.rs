@@ -8,7 +8,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 
-const DEV_KC_PASSWORD: &str = "strudel-dev";
+const DEV_KC_PASSWORD: &str = "crumble-dev";
 
 /// Import a DER certificate + PEM private key into a persistent keychain at
 /// `keychain_db`. The keychain is created if it does not exist.
@@ -16,7 +16,7 @@ const DEV_KC_PASSWORD: &str = "strudel-dev";
 /// interactive prompt.
 pub fn import_dev_cert(cert_der: &[u8], key_pem: &[u8], keychain_db: &Path) -> Result<()> {
     let tmp = tempfile::Builder::new()
-        .prefix("strudel-cert-")
+        .prefix("crumble-cert-")
         .tempdir()
         .context("creating temp dir for cert import")?;
     let cert_der_path = tmp.path().join("cert.der");

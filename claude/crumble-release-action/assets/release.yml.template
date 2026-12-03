@@ -14,11 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Strudel release
-        id: strudel
-        uses: octavore/strudel-release-action@v1
+      - name: Crumble release
+        id: crumble
+        uses: octavore/crumble-release-action@v1
         with:
-          strudel-version: '__STRUDEL_VERSION__'
+          crumble-version: '__CRUMBLE_VERSION__'
           apple-api-key-contents: ${{ secrets.APPLE_API_KEY_CONTENTS }}
           apple-certificate: ${{ secrets.APPLE_CERTIFICATE }}
           apple-certificate-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -30,4 +30,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          files: ${{ steps.strudel.outputs.dmg-path }}
+          files: ${{ steps.crumble.outputs.dmg-path }}

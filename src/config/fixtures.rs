@@ -153,7 +153,7 @@ pub fn parse_build_config(s: &str) -> Result<BuildConfig, toml::de::Error> {
 }
 
 /// A [`GlobalConfig`] with every field populated, as if
-/// `~/.config/strudel/config.toml` set all of them. Values are prefixed
+/// `~/.config/crumble/config.toml` set all of them. Values are prefixed
 /// `global-` so precedence tests can see which layer a value came from.
 /// `notarize_api_key_path` is absolute, matching `GlobalConfig::load_from`,
 /// which resolves it at load time.

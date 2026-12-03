@@ -134,7 +134,7 @@ fn finding(problem: ProfileProblem, platform: Platform) -> Option<Finding> {
         && platform == Platform::Macos
     {
         message.push_str(&format!(
-            " strudel has not verified whether {} requires a profile on macOS.",
+            " crumble has not verified whether {} requires a profile on macOS.",
             cap.name
         ));
     }

@@ -4,14 +4,14 @@ use clml::{cformat, cformatdoc, cprintln};
 use crate::apple::capabilities::{CAPABILITIES, Known};
 
 pub(crate) const TOPICS: &[(&str, &str)] = &[
-    ("config", "Full strudel.toml reference"),
+    ("config", "Full crumble.toml reference"),
     (
         "targets",
-        "Multiple targets: product x platform in one strudel.toml",
+        "Multiple targets: product x platform in one crumble.toml",
     ),
     (
         "global-config",
-        "Machine-wide defaults in ~/.config/strudel/config.toml",
+        "Machine-wide defaults in ~/.config/crumble/config.toml",
     ),
     ("signing", "Code signing: Developer ID, keychain, ad-hoc"),
     ("notarize", "Notarization: App Store Connect API key auth"),
@@ -100,7 +100,7 @@ pub fn run(topic: Option<&str>, mut app: Command) {
 
 /// Top-level subcommands as (name, short about) pairs.
 /// Order follows clap's declaration. Excludes `help`.
-/// Used by `strudel help` and `strudel skill install`.
+/// Used by `crumble help` and `crumble skill install`.
 pub(crate) fn commands(app: &Command) -> Vec<(String, String)> {
     app.get_subcommands()
         .filter(|sub| sub.get_name() != "help")
@@ -124,7 +124,7 @@ fn print_index(app: &Command) {
         cprintln!("  <bold,green>{name:<14}</bold,green> {desc}");
     }
     println!();
-    println!("Usage: strudel help <topic/command>");
+    println!("Usage: crumble help <topic/command>");
 }
 
 fn print_help(text: &str) {
@@ -143,7 +143,7 @@ fn print_targets() {
     print_help(&cformatdoc! {r#"
         # Multiple targets (product x platform)
 
-        A single `strudel.toml` can declare multiple build targets using `[[target]]`
+        A single `crumble.toml` can declare multiple build targets using `[[target]]`
         blocks. Each target is a product x platform pair with its own [app], [build],
         [[extensions]], [dmg], [provisioning], and optional [ios] settings.
 
@@ -153,7 +153,7 @@ fn print_targets() {
           same Swift package.
         - Monorepos with multiple executables that share signing/notarization creds.
 
-        ## Example: macOS + iOS from one strudel.toml
+        ## Example: macOS + iOS from one crumble.toml
         <magenta>
         # Shared across all targets:
         [apple]
@@ -208,24 +208,24 @@ fn print_targets() {
           targets. A per-target `provisioning.backend` or `provisioning.containers` wins,
           with `[]` clearing the containers for that target. `profile` and
           `capabilities` are per-target only. `backend` applies to iOS targets only.
-          See `strudel help entitlements`.
+          See `crumble help entitlements`.
 
         ## Selecting targets at runtime
 
         Every target has an id of `<<platform>>/<<app.name>>`, e.g. `macos/MyApp` and
         `ios/MyApp`. Two targets on the same platform may not share an app name.
 
-        <blue>strudel build</> requires a target when there are several, and lists the
+        <blue>crumble build</> requires a target when there are several, and lists the
         ids if none is given. Other commands run every eligible target and print a
         per-target header. To select a single target, give any substring of its id, eg:
         <blue>
-        strudel build ios/MyApp    # the whole id
-        strudel build mac          # a prefix of the platform
-        strudel build MyApp        # the app name
+        crumble build ios/MyApp    # the whole id
+        crumble build mac          # a prefix of the platform
+        crumble build MyApp        # the app name
         </>
         A selector must select exactly one target. `MyApp` above works only if a
         single target carries that app name; when both a macOS and an iOS target do,
-        strudel will report an error. Exact id matches always work. For example,
+        crumble will report an error. Exact id matches always work. For example,
         `ios/App` selects that target even alongside `ios/AppPro`.
 
         `build`, `run`, and `release` take the selector as a positional argument and
@@ -233,7 +233,7 @@ fn print_targets() {
         (`devices`, `profile`, `status`, `clean`) take `--target` instead. `devices add`
         and `devices register` take `--platform ios|macos`.
 
-        `strudel run` with no selector, `--sim`, or `--device` is an exception: it
+        `crumble run` with no selector, `--sim`, or `--device` is an exception: it
         only runs macOS targets, since launching iOS needs `--sim` or `--device` to
         say where. Pass `--sim`/`--device` to run iOS targets instead, or a selector
         to target the app explicitly regardless of platform.
@@ -251,22 +251,22 @@ fn print_targets() {
 
         iOS targets support `kind = "app_extension"` entries in [[extensions]].
         Each is embedded as a flat .appex under <<name>>.app/PlugIns/, with its own
-        provisioning profile cached at `.strudel/<<extension bundle_id>>.mobileprovision`.
+        provisioning profile cached at `.crumble/<<extension bundle_id>>.mobileprovision`.
         Other extension kinds are rejected on iOS.
 
         ## See also
 
-        <blue>strudel help config</>
-        <blue>strudel help extensions</>
+        <blue>crumble help config</>
+        <blue>crumble help extensions</>
     "#});
 }
 
 fn print_config() {
     print_help(&cformatdoc! {r##"
-        # strudel.toml reference
+        # crumble.toml reference
 
         Relative paths are resolved relative to the config file's directory.
-        Override the config path with: <blue>strudel --config path/to/strudel.toml <<cmd>></>
+        Override the config path with: <blue>crumble --config path/to/crumble.toml <<cmd>></>
 
         ## [app] required
         <magenta>
@@ -286,7 +286,7 @@ fn print_config() {
         entitlements_json_path = "entitlements.json"       # JSON entitlements
         archs                  = ["arm64", "x86_64"]       # default: host arch only
         target_name            = "MyApp"                   # Swift executableTarget; default: app.name
-        embed_libs             = ["libFoo.dylib"]          # dylibs/.frameworks; see `strudel help dylibs`
+        embed_libs             = ["libFoo.dylib"]          # dylibs/.frameworks; see `crumble help dylibs`
 
         resources_dir          = "Resources"               # all files here copied into Contents/Resources/
         resources              = ["Assets/logo.png"]       # individual files/folders to copy into Contents/Resources/
@@ -294,13 +294,13 @@ fn print_config() {
         </>
         `resources_dir` and `resources` resolve relative to the config file's directory
         unless absolute, same as any other path. If the resolved location does not
-        exist, strudel falls back to the current build's `.build/<<triple>>/release/`
+        exist, crumble falls back to the current build's `.build/<<triple>>/release/`
         output dir instead. A bare name (e.g. a SwiftPM-generated resource bundle)
         then works without a path.
 
         ## [[build.copy]] optional, repeatable
         Arbitrary files/directories copied to a caller-chosen destination inside the
-        bundle (e.g. a helper binary), optionally signed. See <blue>strudel help copy</>.
+        bundle (e.g. a helper binary), optionally signed. See <blue>crumble help copy</>.
         <magenta>
         [[build.copy]]
         src      = "path/to/helper"
@@ -322,12 +322,12 @@ fn print_config() {
         inside each [[target]] as provisioning.*, or as a [provisioning] table in
         the single-target form. A top-level [provisioning] in a multi-target config
         supplies `backend` and `containers` defaults. See
-        <blue>strudel help entitlements</>.
+        <blue>crumble help entitlements</>.
         <magenta>
         [provisioning]
-        profile      = "MyApp.provisionprofile"  # a path, or "auto" to have strudel manage it via API
+        profile      = "MyApp.provisionprofile"  # a path, or "auto" to have crumble manage it via API
         capabilities = ["Push Notifications", "App Groups"]  # enabled on the bundle ID via API
-        containers   = ["iCloud.com.example.app"]  # linked with `strudel icloud-containers link`
+        containers   = ["iCloud.com.example.app"]  # linked with `crumble icloud-containers link`
         backend      = "app_store_connect"  # iOS only; or "free"
         </>
         `profile` is required for some entitlements. Builds never create or link
@@ -363,27 +363,27 @@ fn print_config() {
         api_issuer       = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
         api_key          = "2X9R4HXF34"
         api_key_path     = "AuthKey_2X9R4HXF34.p8"
-        apple_id         = "you@example.com"   # pre-fills `strudel login`
+        apple_id         = "you@example.com"   # pre-fills `crumble login`
         notarize_timeout = 600   # seconds to wait for notarytool; default: 600
         </>
-        Precedence: env var > strudel.toml > ~/.config/strudel/config.toml.
-        See: <blue>strudel help global-config</>
+        Precedence: env var > crumble.toml > ~/.config/crumble/config.toml.
+        See: <blue>crumble help global-config</>
 
         ## [[target]] optional, repeatable (multi-target configs)
 
         Replace [app] with one or more [[target]] blocks to build multiple
-        products or platforms (e.g. macOS + iOS) from the same strudel.toml.
-        See: <blue>strudel help targets</>
+        products or platforms (e.g. macOS + iOS) from the same crumble.toml.
+        See: <blue>crumble help targets</>
 
         ## [[extensions]] optional, repeatable
 
-        See: <blue>strudel help extensions</>
+        See: <blue>crumble help extensions</>
 
         ## [ios] optional
 
         Only valid inside an iOS [[target]] block, or as a top-level fallback for
         iOS targets in a multi-target config. The flat single-app form above is
-        always macOS. See: <blue>strudel help targets</>
+        always macOS. See: <blue>crumble help targets</>
         <magenta>
         [ios]
         simulator         = "iPhone 16"  # default; override with --sim <<name>>
@@ -396,7 +396,7 @@ fn print_config() {
           "app_store_connect"  paid account + App Store Connect API key; 1-year profiles (default)
           "free"               any Apple ID, no paid account; 7-day profiles, max 3 devices
 
-        See <blue>strudel help ios-device</> and <blue>strudel help ios-free-provisioning</>.
+        See <blue>crumble help ios-device</> and <blue>crumble help ios-free-provisioning</>.
 
         ## [dmg] optional overrides for macOS DMG window layout
         <magenta>
@@ -412,7 +412,7 @@ fn print_config() {
         applications_y = 192                           # Applications symlink Y (default shown)
         icon_text_size = 12.0                         # icon label point size (default shown)
         </>
-        By default (even with no `[dmg]` section), strudel stages the app, an
+        By default (even with no `[dmg]` section), crumble stages the app, an
         Applications symlink, and a generated `.DS_Store` that lays out the Finder
         window (icon positions, size, background), then builds the compressed DMG
         directly from that folder.
@@ -424,7 +424,7 @@ fn print_config() {
         </>
         All other fields are optional overrides; omit `[dmg]` entirely to use defaults.
 
-        ## Environment secrets (never in strudel.toml)
+        ## Environment secrets (never in crumble.toml)
 
         <green>APPLE_CERTIFICATE</>           base64-encoded Developer ID .p12 (CI use)
         <green>APPLE_CERTIFICATE_PASSWORD</>  export password for the .p12
@@ -440,27 +440,27 @@ fn print_signing() {
         Three ways to set the identity (highest to lowest priority):
 
         1. Environment: <green>APPLE_SIGNING_IDENTITY</>, <green>APPLE_TEAM_ID</>
-        2. Project config (strudel.toml):
+        2. Project config (crumble.toml):
         <magenta>
         [apple]
         identity = "Developer ID Application: Your Name (XXXXXXXXXX)"
         team_id  = "XXXXXXXXXX"
         </>
-        3. Global config (~/.config/strudel/config.toml) is shared across all projects:
+        3. Global config (~/.config/crumble/config.toml) is shared across all projects:
         <magenta>
         [apple]
         identity = "Developer ID Application: Your Name (XXXXXXXXXX)"
         team_id  = "XXXXXXXXXX"
         </>
-        Edit the global config: <blue>strudel config global edit</>
-        See: <blue>strudel help global-config</>
+        Edit the global config: <blue>crumble config global edit</>
+        See: <blue>crumble help global-config</>
 
         The identity string must match exactly what <blue>security find-identity -v -p codesigning</>
         shows. Copy it from there to avoid typos.
 
         ## Ad-hoc signing (local dev)
 
-        When no identity is configured, <blue>strudel build</> uses ad-hoc signing (--sign -).
+        When no identity is configured, <blue>crumble build</> uses ad-hoc signing (--sign -).
         Ad-hoc signatures let you run the app locally but the app cannot be distributed
         or notarized.
 
@@ -478,7 +478,7 @@ fn print_signing() {
 
         ## Sign order for bundles with extensions
 
-        strudel signs inside-out:
+        crumble signs inside-out:
           1. Embedded dylibs (Contents/Frameworks)
           2. Copied items with `sign = true` ([[build.copy]])
           3. Each extension bundle (.appex or .systemextension), with the extension's
@@ -490,9 +490,9 @@ fn print_signing() {
 
         ## See also
 
-        <blue>strudel help notarize</>
-        <blue>strudel help entitlements</>
-        <blue>strudel help ci</>
+        <blue>crumble help notarize</>
+        <blue>crumble help entitlements</>
+        <blue>crumble help ci</>
     "#});
 }
 
@@ -501,38 +501,38 @@ fn print_notarize() {
         # Notarization
 
         Notarization is required for distributing a signed app outside the Mac App Store.
-        strudel runs <blue>xcrun notarytool submit</> and then <blue>xcrun stapler staple</> automatically
-        as part of <blue>strudel release</>.
+        crumble runs <blue>xcrun notarytool submit</> and then <blue>xcrun stapler staple</> automatically
+        as part of <blue>crumble release</>.
 
         ## Auth
 
-        strudel uses the App Store Connect API key for notarization.
+        crumble uses the App Store Connect API key for notarization.
 
         Obtain a key at: App Store Connect -> Users & Access -> Integrations -> App Store Connect API
 
         Three ways to set credentials (highest to lowest priority):
 
         1. Environment: <green>APPLE_API_ISSUER</>, <green>APPLE_API_KEY</>, <green>APPLE_API_KEY_PATH</>
-        2. Project config (strudel.toml):
+        2. Project config (crumble.toml):
         <magenta>
         [apple]
         api_issuer   = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"  # Issuer ID
         api_key      = "2X9R4HXF34"                             # Key ID
         api_key_path = "AuthKey_2X9R4HXF34.p8"                  # path to .p8 file
         </>
-        3. Global config (~/.config/strudel/config.toml) is shared across all projects.
+        3. Global config (~/.config/crumble/config.toml) is shared across all projects.
            api_key_path here is typically an absolute path:
         <magenta>
         [apple]
         api_key_path = "/Users/you/.private_keys/AuthKey_2X9R4HXF34.p8"
         </>
-        Edit the global config: <blue>strudel config global edit</>
-        See: <blue>strudel help global-config</>
+        Edit the global config: <blue>crumble config global edit</>
+        See: <blue>crumble help global-config</>
 
         ## Key role
 
         A "Developer" role key is enough for macOS app notarization, whether locally or in CI.
-        If you also use strudel's iOS auto-provisioning (<magenta>"app_store_connect"</>) or
+        If you also use crumble's iOS auto-provisioning (<magenta>"app_store_connect"</>) or
         macOS <magenta>[provisioning] profile = "auto"</>, use an "Admin" role key instead.
         Device registration and profile management via the App Store Connect API
         require additional permissions.
@@ -552,12 +552,12 @@ fn print_notarize() {
 
         ## See also
 
-        <blue>strudel help signing</>
-        <blue>strudel help ci</>
+        <blue>crumble help signing</>
+        <blue>crumble help ci</>
     "#});
 }
 
-/// Capability table for `strudel help entitlements`.
+/// Capability table for `crumble help entitlements`.
 /// Each row has the name, entitlement keys, and markers for unverified entries.
 /// Built from [`CAPABILITIES`].
 fn capabilities_table() -> String {
@@ -584,7 +584,7 @@ fn capabilities_table() -> String {
         .join("\n")
 }
 
-/// Source of each capability that has one, for `strudel help entitlements`.
+/// Source of each capability that has one, for `crumble help entitlements`.
 fn capability_sources() -> String {
     CAPABILITIES
         .iter()
@@ -600,7 +600,7 @@ fn print_entitlements() {
 
         ## Entitlements file
 
-        strudel reads a JSON entitlements file and converts it to a plist for `codesign`.
+        crumble reads a JSON entitlements file and converts it to a plist for `codesign`.
         Default path: entitlements.json (relative to config file).
         Override: build.entitlements_json_path = "path/to/entitlements.json"
 
@@ -617,7 +617,7 @@ fn print_entitlements() {
           }}
 
         The entitlements file is optional. If the default path (entitlements.json) does
-        not exist and no path is configured, strudel signs without entitlements.
+        not exist and no path is configured, crumble signs without entitlements.
 
         ## Provisioning profiles
 
@@ -636,7 +636,7 @@ fn print_entitlements() {
 
         Most Developer ID apps need no profile. A few capabilities, such as App Groups
         and Network Extensions, are checked against an embedded profile even outside the
-        Mac App Store. strudel can create and refresh a Developer ID profile for these:
+        Mac App Store. crumble can create and refresh a Developer ID profile for these:
         <magenta>
           [provisioning]
           profile = "auto"
@@ -644,9 +644,9 @@ fn print_entitlements() {
           [[extensions]]
           provisioning.profile = "auto"   # per extension, for its own bundle ID
         </>
-        On <blue>strudel build</>, <blue>run</>, or <blue>release</>, strudel asks for confirmation, creates the
+        On <blue>crumble build</>, <blue>run</>, or <blue>release</>, crumble asks for confirmation, creates the
         profile via the App Store Connect API, and caches it at
-        .strudel/<<bundle_id>>.provisionprofile (gitignored). Later builds reuse the cached
+        .crumble/<<bundle_id>>.provisionprofile (gitignored). Later builds reuse the cached
         profile and refetch it if it has expired or does not authorize the signing identity.
 
         Requirements:
@@ -655,12 +655,12 @@ fn print_entitlements() {
           - an interactive terminal
 
         Useful commands:
-          <blue>strudel profile</>                      show profile state per target
-          <blue>strudel profile fetch</>                create or refresh profiles without building
-          <blue>strudel profile fetch --force</>        recreate profiles even if current
-          <blue>strudel profile fetch --out profiles</> also copy profiles into ./profiles
+          <blue>crumble profile</>                      show profile state per target
+          <blue>crumble profile fetch</>                create or refresh profiles without building
+          <blue>crumble profile fetch --force</>        recreate profiles even if current
+          <blue>crumble profile fetch --out profiles</> also copy profiles into ./profiles
 
-        "auto" fails in CI. Run <blue>strudel profile fetch --out profiles</> locally, commit the
+        "auto" fails in CI. Run <blue>crumble profile fetch --out profiles</> locally, commit the
         copied files, and point `profile` at them:
         <magenta>
           [provisioning]
@@ -669,10 +669,10 @@ fn print_entitlements() {
         ## Capabilities
 
         Some entitlements need the matching capability enabled on the bundle ID in the
-        Apple Developer portal. strudel enables capabilities through the App Store Connect
+        Apple Developer portal. crumble enables capabilities through the App Store Connect
         API. This needs an Admin role API key.
 
-        strudel enables a capability if its entitlement key is in the entitlements file.
+        crumble enables a capability if its entitlement key is in the entitlements file.
         To enable one that has no entitlement key, list its name in `[provisioning]`:
         <magenta>
           [provisioning]
@@ -689,28 +689,28 @@ fn print_entitlements() {
         Names are case-insensitive. An unknown name fails when the config is loaded.
 
         iOS: capabilities are enabled during profile fetch, after the bundle ID is found
-        or created. Each change is printed and strudel does not ask first.
+        or created. Each change is printed and crumble does not ask first.
 
-        macOS: strudel plans capabilities and profiles together. It lists every change for
+        macOS: crumble plans capabilities and profiles together. It lists every change for
         each bundle ID and asks once before it calls App Store Connect. A build whose
         managed profiles are all current and grant the required entitlements makes no
-        calls. <blue>strudel profile fetch</> runs the same step as <blue>strudel build</>.
+        calls. <blue>crumble profile fetch</> runs the same step as <blue>crumble build</>.
 
         On macOS, a profile is embedded only if `profile` is set. A bundle ID
         with a capability that may need a profile and no `profile` gets a
-        warning. Set it to a profile path, or to "auto" to let strudel manage the profile.
+        warning. Set it to a profile path, or to "auto" to let crumble manage the profile.
 
         Each `[[extensions]]` entry is checked against its own bundle ID and entitlements
         file. A capability such as Network Extensions is often listed only in the
         extension's entitlements.
 
         App Groups, iCloud, Apple Pay, and Wallet also need identifiers assigned in the
-        portal. strudel enables the capability and lists the steps in the confirmation.
+        portal. crumble enables the capability and lists the steps in the confirmation.
 
         ## iCloud containers
 
         List iCloud container identifiers in `[provisioning] containers`, then link them
-        to the bundle ID with `strudel icloud-containers link`:
+        to the bundle ID with `crumble icloud-containers link`:
         <magenta>
           [provisioning]
           containers = ["iCloud.com.example.app"]
@@ -725,16 +725,16 @@ fn print_entitlements() {
 
         Manage containers with:
         <blue>
-        strudel icloud-containers create [--team <<id>>] iCloud.com.example.app
-        strudel icloud-containers list [--team <<id>>]
-        strudel icloud-containers link [--team <<id>>] [--target <<id>>] [--dry-run]
+        crumble icloud-containers create [--team <<id>>] iCloud.com.example.app
+        crumble icloud-containers list [--team <<id>>]
+        crumble icloud-containers link [--team <<id>>] [--target <<id>>] [--dry-run]
         </>
         <yellow>WARNING: iCloud containers cannot be deleted.</> An iCloud container
         identifier is reserved permanently by the team and is unique across all developer
         accounts. It can be hidden and unlinked from App IDs, but never removed.
 
         `create` takes identifiers as arguments, needs at least one, and does not read
-        `containers` from strudel.toml. The usual identifier is `iCloud.` followed by
+        `containers` from crumble.toml. The usual identifier is `iCloud.` followed by
         the bundle ID, such as `iCloud.com.example.app` for bundle ID `com.example.app`.
         It skips identifiers that already exist, lists the missing ones with the
         warning, and asks `[y/N]`. It requires a terminal. `list` is read-only.
@@ -743,29 +743,29 @@ fn print_entitlements() {
         the containers the App ID has. If a configured container does not exist, it
         stops and prints the `create` command to run. It does not create App IDs. If
         the App ID does not exist, it stops. Register the bundle ID on the developer
-        portal, or run `strudel profile fetch` if strudel manages the profile. If the
+        portal, or run `crumble profile fetch` if crumble manages the profile. If the
         iCloud capability is off for the App ID, it offers to enable it. If
-        `capabilities` in strudel.toml does not list iCloud, it offers to add it. Both
+        `capabilities` in crumble.toml does not list iCloud, it offers to add it. Both
         offers need a terminal. `link --dry-run` reports whether the App ID exists,
         whether iCloud is enabled, and how many containers would be linked. It sends
         only read requests.
 
         `--team` is the team id. Without it, the commands use `team_id` from the
-        `[apple]` section of strudel.toml. Without either, they fail. The team id picks
+        `[apple]` section of crumble.toml. Without either, they fail. The team id picks
         the signed-in Apple ID that owns the team.
 
         Requirements:
-          - An Apple ID session from `strudel login`, for the account that owns the
+          - An Apple ID session from `crumble login`, for the account that owns the
             team. An App Store Connect API key cannot manage containers. Builds
             read the session only if `backend = "free"`.
           - A paid Apple Developer Program team. Free and personal teams cannot use
             containers.
 
-        Apple does not document the container endpoints. strudel uses the ones Xcode
+        Apple does not document the container endpoints. crumble uses the ones Xcode
         uses. Apple can change them without notice. If a build fails because a
         profile lacks the container, run `link`.
 
-        Pinned profiles: if `[provisioning] profile` is a path, strudel makes no App Store
+        Pinned profiles: if `[provisioning] profile` is a path, crumble makes no App Store
         Connect calls for that bundle ID and checks the file instead. These checks fail
         the build:
           - the profile is expired or expires within 5 minutes
@@ -779,7 +779,7 @@ fn print_entitlements() {
           - an entitlement value is not covered by the profile
           - a capability not verified to need a profile has no entitlement key in the profile
 
-        Warn and continue: if strudel cannot rely on a check, it prints a warning and the
+        Warn and continue: if crumble cannot rely on a check, it prints a warning and the
         build continues. This applies to an ad-hoc build, missing API credentials, CI,
         a declined prompt, and a capability that App Store Connect rejects for a macOS
         bundle ID. Signing may then fail or the app may misbehave at runtime. An explicit
@@ -789,9 +789,9 @@ fn print_entitlements() {
         {}
 
         Markers after a name:
-          ?  strudel has not verified whether macOS checks this capability against a profile
-          †  believed to need no profile on macOS, so strudel does not create or check one
-        strudel has not verified which capabilities App Store Connect accepts for a macOS
+          ?  crumble has not verified whether macOS checks this capability against a profile
+          †  believed to need no profile on macOS, so crumble does not create or check one
+        crumble has not verified which capabilities App Store Connect accepts for a macOS
         bundle ID. It tries each one and prints a warning if one is rejected.
 
         Sources of verified entries:
@@ -802,21 +802,21 @@ fn print_entitlements() {
         <green>https://developer.apple.com/account/resources/identifiers/list</>.
 
         `*` marks capabilities also supported (experimentally) under free/Apple ID
-        provisioning. See <blue>strudel help ios-free-provisioning</> for the free-tier caveats.
+        provisioning. See <blue>crumble help ios-free-provisioning</> for the free-tier caveats.
 
         ## iOS device builds
 
-        strudel can auto-manage development provisioning profiles via the App Store Connect
+        crumble can auto-manage development provisioning profiles via the App Store Connect
         API (the same credentials used for notarization). The recommended workflow is:
 
           1. Run once to register your device on the portal and track it locally:
-               strudel devices add
+               crumble devices add
 
           2. Run fetches the profile and caches it automatically:
-               strudel run --device
+               crumble run --device
 
-        The profile is cached at .strudel/<<bundle_id>>.mobileprovision (gitignored). On every
-        build strudel checks whether the cached profile is still current (not expired, includes
+        The profile is cached at .crumble/<<bundle_id>>.mobileprovision (gitignored). On every
+        build crumble checks whether the cached profile is still current (not expired, includes
         all tracked devices); if not, it re-fetches automatically.
 
         To manage the profile manually instead, set:
@@ -824,15 +824,15 @@ fn print_entitlements() {
           [provisioning]
           profile = "path/to/MyApp.mobileprovision"
         </>
-        When `profile` is set strudel uses that file as-is and does not overwrite
+        When `profile` is set crumble uses that file as-is and does not overwrite
         it. It checks the file locally, without network calls. An expired profile, or one for
         another bundle ID or team, fails the build. The Capabilities section above lists the
-        other checks. See <blue>strudel help ios-device</> for the full workflow.
+        other checks. See <blue>crumble help ios-device</> for the full workflow.
 
         ## Ad-hoc + entitlements
 
         Ad-hoc signatures (no signing identity configured) won't work with entitlements
-        that require a provisioning profile. strudel will warn when this is detected.
+        that require a provisioning profile. crumble will warn when this is detected.
 
         ## Extensions
 
@@ -842,7 +842,7 @@ fn print_entitlements() {
           [[extensions]]
           entitlements_json_path = "extension/entitlements.json"
 
-        See: <blue>strudel help extensions</>
+        See: <blue>crumble help extensions</>
     "#,
         capabilities_table(),
         capability_sources()
@@ -884,7 +884,7 @@ fn print_extensions() {
         resources_dir = "extension/dist"                  # required; webpack output dir
         # principal_class = "MyAppExtension.SafariWebExtensionHandler"  # default shown
         </>
-        strudel auto-injects NSExtension with:
+        crumble auto-injects NSExtension with:
           NSExtensionPointIdentifier = "com.apple.Safari.web-extension"
           NSExtensionPrincipalClass  = <<principal_class>>
           SFSafariWebExtensionManifestPath = "Resources/manifest.json"
@@ -915,7 +915,7 @@ fn print_extensions() {
         Contents/Library/SystemExtensions/. Unlike app extensions, a system extension is not
         sandboxed alongside the host app: once installed it runs as its own long-lived,
         OS-managed process, activated at runtime by the host app via
-        `SystemExtensions.framework` (`OSSystemExtensionRequest`). strudel only assembles
+        `SystemExtensions.framework` (`OSSystemExtensionRequest`). crumble only assembles
         and signs the bundle. It does not call that API for you.
         <magenta>
         [[extensions]]
@@ -951,7 +951,7 @@ fn print_extensions() {
         bundle_id   = "com.example.myapp.Helper"
         # entitlements_json_path = "helper/entitlements.json"  # optional
         </>
-        strudel injects an XPCService dict with ServiceType = "Application". Set other
+        crumble injects an XPCService dict with ServiceType = "Application". Set other
         XPCService keys (RunLoopType, JoinExistingSession, or a different ServiceType)
         under "XPCService" in info_json_path; they are merged in.
 
@@ -962,17 +962,17 @@ fn print_extensions() {
         content-filter-provider, dns-proxy) come in two forms. The plain form is
         `"app-proxy-provider"`. The suffixed form is `"app-proxy-provider-systemextension"`.
         Per Apple's docs, a Developer ID provisioning profile grants the suffixed form.
-        strudel creates Developer ID profiles for macOS. See <blue>strudel help entitlements</>.
+        crumble creates Developer ID profiles for macOS. See <blue>crumble help entitlements</>.
         Use the plain form only if your provisioning path grants it.
 
-        To check, decode the cached profile at `.strudel/<<bundle_id>>.provisionprofile`
+        To check, decode the cached profile at `.crumble/<<bundle_id>>.provisionprofile`
         with `security cms -D -i`. Match the values it lists under
         `com.apple.developer.networking.networkextension`. The OS rejects any other value
         at launch with `AppleMobileFileIntegrityError -413 "No matching profile found"`.
 
         ## Network Extension Info.plist keys
 
-        strudel does not inject two Info.plist keys that `sysextd` validates for
+        crumble does not inject two Info.plist keys that `sysextd` validates for
         `network_extension` system extensions. Supply both through `info_json_path` on the
         host and on the extension entry. Activation fails at runtime without them.
         Signing, notarization, and provisioning succeed regardless.
@@ -1001,7 +1001,7 @@ fn print_extensions() {
         Activation does not reject a missing `NEMachServiceName`. Without it, the extension
         installs and shows as enabled, but `nesessionmanager` has no Mach service to
         connect to. Starting the tunnel or proxy then fails silently, or the System
-        Settings toggle does not stay on. If a strudel build installs but does not
+        Settings toggle does not stay on. If a crumble build installs but does not
         activate, compare against the Info.plist of a working extension, for example
         `plutil -p /Applications/<<some app with a working NE>>.app/Contents/Library/SystemExtensions/*/Contents/Info.plist`.
 
@@ -1034,7 +1034,7 @@ fn print_ios_device() {
 
         ## Provisioning backends
 
-        strudel supports two provisioning backends:
+        crumble supports two provisioning backends:
 
           "app_store_connect"  Requires a paid Apple Developer account and an App Store
                                Connect API key (Admin role). Produces 1-year profiles.
@@ -1042,66 +1042,66 @@ fn print_ios_device() {
 
           "free"               Sign in with any Apple ID (no paid account). Produces
                                7-day profiles; max 3 devices and 10 App IDs per team.
-                               Run `strudel login` first, then the normal device workflow.
+                               Run `crumble login` first, then the normal device workflow.
 
-        Set the backend in strudel.toml. The default is "app_store_connect":
+        Set the backend in crumble.toml. The default is "app_store_connect":
         <magenta>
           [provisioning]
           backend = "app_store_connect"  # or "free"
         </>
-        For the free path, see: <blue>strudel help ios-free-provisioning</>
+        For the free path, see: <blue>crumble help ios-free-provisioning</>
 
         ## One-time setup (App Store Connect path)
 
         Register your device on the App Store Connect portal and track it locally:
         <blue>
-          strudel devices add
+          crumble devices add
         </>
         With a device connected and Developer Mode enabled, this registers it on the portal
-        (if not already) and adds it to .strudel/devices.toml (gitignored). Repeat whenever
+        (if not already) and adds it to .crumble/devices.toml (gitignored). Repeat whenever
         you add a device.
 
         To add a specific subset of connected devices:
         <blue>
-          strudel devices add --device "iPhone 15" --device "iPad Air"
+          crumble devices add --device "iPhone 15" --device "iPad Air"
         </>
         To register a device on the portal only, without a connection or local tracking
         (e.g. a teammate's device):
         <blue>
-          strudel devices register --udid <<UDID>> --name "Their iPhone"
+          crumble devices register --udid <<UDID>> --name "Their iPhone"
         </>
         ## Building and installing
         <blue>
-          strudel run --device
+          crumble run --device
         </>
-        On first run, strudel calls the App Store Connect API to:
+        On first run, crumble calls the App Store Connect API to:
           1. Look up (or create) the bundle ID
-          2. Enable any required capabilities on it (see <blue>strudel help entitlements</>)
+          2. Enable any required capabilities on it (see <blue>crumble help entitlements</>)
           3. Find your development certificate(s)
           4. Create a development profile embedding all tracked devices
-          5. Cache the profile at .strudel/<<bundle_id>>.mobileprovision
+          5. Cache the profile at .crumble/<<bundle_id>>.mobileprovision
 
         On subsequent runs the cached profile is reused if it is still current. A profile
         is stale if it expires within 5 minutes, is missing a device UDID, or has a
-        different application-identifier. strudel re-fetches stale profiles without
+        different application-identifier. crumble re-fetches stale profiles without
         prompting.
 
         To target specific devices for one build (all must be in devices.toml):
         <blue>
-          strudel run --device "iPhone 15" --device "iPhone 16 Pro"
+          crumble run --device "iPhone 15" --device "iPhone 16 Pro"
         </>
         ## Managing the profile manually
 
         To check the cached profile's status without building:
         <blue>
-          strudel profile
+          crumble profile
         </>
         To fetch or force-refresh the cached profile without building:
         <blue>
-          strudel profile fetch
-          strudel profile fetch --force
+          crumble profile fetch
+          crumble profile fetch --force
         </>
-        To opt out of auto-management and use your own profile, set in strudel.toml:
+        To opt out of auto-management and use your own profile, set in crumble.toml:
         <magenta>
           [provisioning]
           profile = "path/to/MyApp.mobileprovision"
@@ -1114,19 +1114,19 @@ fn print_ios_device() {
           APPLE_API_KEY        key ID (shown in App Store Connect)
           APPLE_API_ISSUER     issuer ID (shown in App Store Connect)
         </>
-        See <blue>strudel help notarize</> for how to configure these credentials.
+        See <blue>crumble help notarize</> for how to configure these credentials.
 
         Note: registering devices and creating bundle IDs and profiles requires an API key
         with the <green>Admin</> role. A <green>Developer</> key
         is fine for notarization but will fail with "insufficient permissions" on
-        `strudel devices add`, `strudel run --device`, and `strudel profile fetch`. Either use
+        `crumble devices add`, `crumble run --device`, and `crumble profile fetch`. Either use
         an Admin key or register the device and create the profile manually and set
         `[provisioning] profile`.
 
-        ## .strudel/devices.toml
+        ## .crumble/devices.toml
 
-        Tracked devices are stored in .strudel/devices.toml. This file is gitignored
-        automatically by .strudel/.gitignore (written by strudel). Do not commit it.
+        Tracked devices are stored in .crumble/devices.toml. This file is gitignored
+        automatically by .crumble/.gitignore (written by crumble). Do not commit it.
 
         Example:
         <magenta>
@@ -1147,14 +1147,14 @@ fn print_dylibs() {
         [build]
         embed_libs = ["libFoo.dylib", "Sparkle.framework", "vendor/libBar.dylib"]
         </>
-        strudel tells dylibs and frameworks apart by extension (.framework vs.
+        crumble tells dylibs and frameworks apart by extension (.framework vs.
         everything else).
 
         ## Resolving entries
 
         Every entry resolves relative to the config file's directory unless absolute,
         same as any other path, including a bare name like `libFoo.dylib`. If the
-        resolved location does not exist, strudel falls back to whichever
+        resolved location does not exist, crumble falls back to whichever
         `.build/<<triple>>/release/` directory it just built for this invocation.
 
         The fallback makes a bare name work for anything swift build produces or links
@@ -1166,7 +1166,7 @@ fn print_dylibs() {
 
         ## dylibs
 
-        For each dylib, strudel:
+        For each dylib, crumble:
           1. Copies it into Contents/Frameworks/
           2. Rewrites its install name to @rpath/libFoo.dylib
           3. Updates the executable's load command to use @rpath/libFoo.dylib
@@ -1174,17 +1174,17 @@ fn print_dylibs() {
 
         ## .framework bundles
 
-        For each framework, strudel:
+        For each framework, crumble:
           1. Copies the whole bundle into Contents/Frameworks/ (preserving the
              Versions/... symlink structure)
           2. Signs it with --deep (before signing the outer bundle), so any nested
              code (e.g. Sparkle's bundled Autoupdate.app / XPC services) carries your
              own Team ID instead of the vendor's
 
-        strudel does not rewrite install names for frameworks. SwiftPM binaryTargets
+        crumble does not rewrite install names for frameworks. SwiftPM binaryTargets
         are already linked with an @rpath install name.
 
-        strudel injects -rpath @executable_path/../Frameworks at link time via
+        crumble injects -rpath @executable_path/../Frameworks at link time via
         <blue>-Xlinker -rpath -Xlinker @executable_path/../Frameworks</> in <blue>swift build</>
         whenever embed_libs is non-empty.
 
@@ -1192,7 +1192,7 @@ fn print_dylibs() {
 
         Compile-time flags (-I, -L, -l, module maps) and linker flags still belong in
         Package.swift (cSettings / linkerSettings, or a binaryTarget declaration for a
-        vendored .framework/.xcframework). strudel's embed_libs only handles the bundle
+        vendored .framework/.xcframework). crumble's embed_libs only handles the bundle
         assembly and signing step; it does not affect how <blue>swift build</> finds or links
         the library.
 
@@ -1231,7 +1231,7 @@ fn print_copy() {
         must carry its own valid signature for `codesign --verify --deep --strict`
         and notarization to pass.
 
-        strudel picks the codesign flags automatically based on `src`:
+        crumble picks the codesign flags automatically based on `src`:
           - a directory (e.g. a nested helper `.app` or plugin bundle) is signed with
             `--deep`, since it may contain nested code of its own
           - a plain file (e.g. a flat helper binary) is signed directly, no `--deep`
@@ -1258,12 +1258,12 @@ fn print_universal() {
         [build]
         archs = ["arm64", "x86_64"]
         </>
-        strudel passes --arch arm64 --arch x86_64 to <blue>swift build</>, which invokes the
+        crumble passes --arch arm64 --arch x86_64 to <blue>swift build</>, which invokes the
         compiler twice and uses lipo to merge the outputs.
 
         ## Default behavior
 
-        When archs is not set, strudel builds for the host architecture only (arm64 on
+        When archs is not set, crumble builds for the host architecture only (arm64 on
         Apple Silicon, x86_64 on Intel).
 
         ## Build time
@@ -1282,14 +1282,14 @@ fn print_global_config() {
     print_help(&cformatdoc! {r#"
         # Global config
 
-        <blue>~/.config/strudel/config.toml</> stores machine-wide defaults shared across all
+        <blue>~/.config/crumble/config.toml</> stores machine-wide defaults shared across all
         projects on this machine. It is the lowest-priority source for each value:
 
-          env var  >  strudel.toml  >  ~/.config/strudel/config.toml
+          env var  >  crumble.toml  >  ~/.config/crumble/config.toml
 
         ## Editing
         <blue>
-        strudel config global edit
+        crumble config global edit
         </>
         Opens the file in <green>$VISUAL</> / <green>$EDITOR</>, creating it with a template if it doesn't
         exist yet. The XDG_CONFIG_HOME env var overrides the default location.
@@ -1305,22 +1305,22 @@ fn print_global_config() {
         apple_id     = "you@example.com"
         </>
         Only <magenta>[apple]</> is supported here. <magenta>[app]</>, <magenta>[build]</>, <magenta>[ios]</>, <magenta>[dmg]</>,
-        <magenta>[provisioning]</>, and <magenta>[[extensions]]</> are project-specific and belong only in strudel.toml.
+        <magenta>[provisioning]</>, and <magenta>[[extensions]]</> are project-specific and belong only in crumble.toml.
 
         ## Typical use
 
         Store your signing identity and notarize credentials once in the global
-        config, and leave each project's strudel.toml clean of machine-specific
-        paths. This keeps strudel.toml committable to version control without
+        config, and leave each project's crumble.toml clean of machine-specific
+        paths. This keeps crumble.toml committable to version control without
         embedding your developer identity or API key paths.
 
-        A project strudel.toml can still override any global value by setting
+        A project crumble.toml can still override any global value by setting
         the same key; the env var overrides both.
 
         ## See also
 
-        <blue>strudel help signing</>
-        <blue>strudel help notarize</>
+        <blue>crumble help signing</>
+        <blue>crumble help notarize</>
     "#});
 }
 
@@ -1351,8 +1351,8 @@ fn print_ci() {
             steps:
               - uses: actions/checkout@v4
 
-              - name: Install strudel
-                run: cargo install strudel-cli   # or use cargo-dist / axo
+              - name: Install crumble
+                run: cargo install crumble-cli   # or use cargo-dist / axo
 
               - name: Release
                 env:
@@ -1366,7 +1366,7 @@ fn print_ci() {
                   APPLE_API_KEY_CONTENTS:     ${{{{ secrets.APPLE_API_KEY_CONTENTS }}}}
                 run: |
                   echo "$APPLE_API_KEY_CONTENTS" > AuthKey.p8
-                  strudel release --ci
+                  crumble release --ci
 
         Pass <blue>--ci</> to trim the per-second notarization countdown, which
         otherwise adds a line to captured CI logs for every tick. Other output
@@ -1375,8 +1375,8 @@ fn print_ci() {
         ## Provisioning profiles
 
         <magenta>[provisioning] profile = "auto"</> needs an interactive terminal and fails in CI.
-        Run <blue>strudel profile fetch --out profiles</> locally, commit the copied profiles,
-        and point each `profile` at its file. See <blue>strudel help entitlements</>.
+        Run <blue>crumble profile fetch --out profiles</> locally, commit the copied profiles,
+        and point each `profile` at its file. See <blue>crumble help entitlements</>.
 
         ## Preparing APPLE_CERTIFICATE
 
@@ -1388,7 +1388,7 @@ fn print_ci() {
         ## Storing the .p8 API key in CI
 
         Option A: store the .p8 file contents as a secret (APPLE_API_KEY_CONTENTS),
-        write it to disk before running strudel, set APPLE_API_KEY_PATH to the
+        write it to disk before running crumble, set APPLE_API_KEY_PATH to the
         written path.
 
         Option B: commit the .p8 file to the repo (it is not a password, but treat it
@@ -1396,8 +1396,8 @@ fn print_ci() {
 
         ## See also
 
-        <blue>strudel help signing</>
-        <blue>strudel help notarize</>
+        <blue>crumble help signing</>
+        <blue>crumble help notarize</>
     "#});
 }
 
@@ -1405,7 +1405,7 @@ fn print_ios_free_provisioning() {
     print_help(&cformatdoc! {r#"
         # Free Apple ID provisioning
 
-        strudel can provision iOS device builds using any Apple ID. No paid Apple
+        crumble can provision iOS device builds using any Apple ID. No paid Apple
         Developer account is required. This mirrors what Xcode does when you sign in with
         a plain Apple ID: 7-day development profiles, max 3 devices and 10 App IDs per
         Personal Team.
@@ -1418,11 +1418,11 @@ fn print_ios_free_provisioning() {
           Max 3 devices            Unlimited devices
           Max 10 App IDs           Unlimited App IDs
           No Admin API key needed  Requires Admin API key
-          strudel login required   App Store Connect creds
+          crumble login required   App Store Connect creds
 
         ## Setup
 
-        1. Enable the free backend in strudel.toml:
+        1. Enable the free backend in crumble.toml:
         <magenta>
            [provisioning]
            backend = "free"
@@ -1432,39 +1432,39 @@ fn print_ios_free_provisioning() {
         </>
         2. Sign in with your Apple ID:
         <blue>
-           strudel login
+           crumble login
         </>
            Prompts for your Apple ID, password, and a 2FA code if your account has
            two-factor authentication enabled. The session token (never the password)
-           is saved under <green>~/.local/share/strudel/accounts/<<dsid>>/</>.
+           is saved under <green>~/.local/share/crumble/accounts/<<dsid>>/</>.
            Run it again to sign in with another Apple ID. Set `team_id` in the
-           `[apple]` section of strudel.toml to pick the account that owns the team.
+           `[apple]` section of crumble.toml to pick the account that owns the team.
 
         3. Register your device and build as usual:
         <blue>
-           strudel devices add
-           strudel run --device
+           crumble devices add
+           crumble run --device
         </>
         ## Session management
         <blue>
-        strudel login                        # interactive sign-in
-        strudel login --apple-id you@ex.com  # pre-fill the email
-        strudel login clear                  # clear one account (picker if several)
-        strudel login status                 # show every Apple ID session
-        strudel status                       # show full config + session + project state
+        crumble login                        # interactive sign-in
+        crumble login --apple-id you@ex.com  # pre-fill the email
+        crumble login clear                  # clear one account (picker if several)
+        crumble login status                 # show every Apple ID session
+        crumble status                       # show full config + session + project state
         </>
-        The session token expires. If a `strudel run --device` run fails with an auth
-        error, re-run `strudel login`.
+        The session token expires. If a `crumble run --device` run fails with an auth
+        error, re-run `crumble login`.
 
-        ## What strudel stores
+        ## What crumble stores
 
-        All data lives in <green>~/.local/share/strudel/</> (per-machine, not per-project):
+        All data lives in <green>~/.local/share/crumble/</> (per-machine, not per-project):
 
           accounts/<<dsid>>/session.json   GSA token + DSID (no password stored)
           accounts/<<dsid>>/teams.json     Teams of the account, saved at sign-in
           accounts/<<dsid>>/dev-cert.der   Cached DER-encoded developer certificate
           accounts/<<dsid>>/dev-key.pem    Cached private key (generated fresh each cert rotation)
-          strudel-dev.keychain-db          Persistent keychain holding the signing identity
+          crumble-dev.keychain-db          Persistent keychain holding the signing identity
 
         The keypair and certificate are regenerated on each profile refresh (every
         7 days). The keychain is created once and reused across rotations.
@@ -1472,18 +1472,18 @@ fn print_ios_free_provisioning() {
         ## Profile refresh
 
         A fresh profile is fetched whenever the cached one is stale (expired or
-        missing a device). `strudel run --device` does this automatically. To trigger
+        missing a device). `crumble run --device` does this automatically. To trigger
         manually:
         <blue>
-        strudel profile fetch           # fetch if stale
-        strudel profile fetch --force   # force-refresh
+        crumble profile fetch           # fetch if stale
+        crumble profile fetch --force   # force-refresh
         </>
         Each refresh revokes the previous dev certificate for this machine (to stay
         within the 2-cert limit per team) and generates a new RSA keypair + CSR.
 
         ## Implementation
 
-        strudel implements the Apple developer-services provisioning protocol natively:
+        crumble implements the Apple developer-services provisioning protocol natively:
           - Authenticates via Apple's GrandSlam SRP-6a flow (SHA-256, custom pre-hash)
           - Generates anisette headers via <green>AOSKit.framework</> (no Docker required)
           - Calls <green>developerservices2.apple.com</> endpoints used by Xcode itself
@@ -1494,21 +1494,21 @@ fn print_ios_free_provisioning() {
 
         ## Capabilities (experimental)
 
-        strudel can also enable a small set of capabilities on the App ID under free
+        crumble can also enable a small set of capabilities on the App ID under free
         provisioning. These are App Groups, iCloud, and Data Protection. They are marked
-        with `*` in <blue>strudel help entitlements</>.
+        with `*` in <blue>crumble help entitlements</>.
 
         The request uses an undocumented Apple endpoint, so treat it as best-effort.
         Features already enabled on the App ID are not sent again. Apple limits personal
         team accounts to a few capabilities.
 
-        For a capability that strudel cannot enable on a free account, it prints a warning
+        For a capability that crumble cannot enable on a free account, it prints a warning
         and continues the build. Enable it in the portal if your account supports it.
 
         ## See also
 
-        <blue>strudel help ios-device</>
-        <blue>strudel help entitlements</>
+        <blue>crumble help ios-device</>
+        <blue>crumble help entitlements</>
     "#});
 }
 
@@ -1521,16 +1521,16 @@ fn print_ios_app() {
 
         ## Info.plist data is set in info_json_path
 
-        strudel generates Info.plist itself from the JSON file at <magenta>build.info_json_path</>.
+        crumble generates Info.plist itself from the JSON file at <magenta>build.info_json_path</>.
         Note that the CFBundle* identity keys (identifier, name, version, build number)
-        are always written by strudel and override anything in that file. With no
-        info_json_path at all, the app ships with only strudel's defaults.
-        See <blue>strudel help config</>.
+        are always written by crumble and override anything in that file. With no
+        info_json_path at all, the app ships with only crumble's defaults.
+        See <blue>crumble help config</>.
 
         ## UILaunchScreen
 
         Required, or the app falls back to a letterboxed compatibility mode at
-        launch instead of using the full screen. strudel does not inject a
+        launch instead of using the full screen. crumble does not inject a
         default, so a target with no info_json_path has no launch screen.
         Minimal working value:
         <magenta>
@@ -1545,9 +1545,9 @@ fn print_ios_app() {
 
         ## App icon
 
-        With <magenta>[build.icon]</>, strudel renders the complete iPhone appiconset
+        With <magenta>[build.icon]</>, crumble renders the complete iPhone appiconset
         (every size/scale plus the 1024x1024 ios-marketing rendition) from your
-        single source image. Use <blue>strudel icon</> to render that source image to
+        single source image. Use <blue>crumble icon</> to render that source image to
         a PNG (written to <blue>--out</>, default the current directory) to preview.
 
         ## Dark mode
@@ -1563,7 +1563,7 @@ fn print_ios_app() {
 
         ## Orientation / size classes
 
-        strudel builds iPhone-only by default. For a universal app, set:
+        crumble builds iPhone-only by default. For a universal app, set:
         <magenta>
         [ios]
         device_family = ["iphone", "ipad"]
@@ -1575,14 +1575,14 @@ fn print_ios_app() {
         info_json_path takes precedence. Then check layout at iPad multitasking
         widths, e.g:
         <blue>
-        strudel run --sim "iPad Pro 13-inch (M4)"
+        crumble run --sim "iPad Pro 13-inch (M4)"
         </>
 
         ## See also
 
-        <blue>strudel help config</>
-        <blue>strudel help entitlements</>
-        <blue>strudel help ios-device</>
+        <blue>crumble help config</>
+        <blue>crumble help entitlements</>
+        <blue>crumble help ios-device</>
     "#});
 }
 
@@ -1590,7 +1590,7 @@ fn print_logs() {
     print_help(&cformatdoc! {r#"
         # Streaming app logs
 
-        strudel does not capture the logs of a running app. macOS apps log through
+        crumble does not capture the logs of a running app. macOS apps log through
         os_log or Logger into the unified logging system. The `log` CLI reads it.
 
         ## One-liner: launch and tail
@@ -1600,7 +1600,7 @@ fn print_logs() {
         open MyApp.app; echo; log stream --level debug --style compact \
             --predicate 'subsystem == "com.example.myapp"'
         </>
-        Replace `com.example.myapp` with `app.bundle_id` from strudel.toml.
+        Replace `com.example.myapp` with `app.bundle_id` from crumble.toml.
 
         ## Replaying recent history instead of streaming
 
@@ -1633,7 +1633,7 @@ fn print_logs() {
         </>
         If AMFI shows nothing, try `contains "code signature"` or
         `contains "entitlement"`. Check this if a build succeeds and signs but the app
-        fails to launch. See <blue>strudel help entitlements</>.
+        fails to launch. See <blue>crumble help entitlements</>.
 
         ## Simulator vs device vs Mac
 
@@ -1655,10 +1655,10 @@ fn print_macos_app() {
 
         ## Info.plist data is set in info_json_path
 
-        strudel generates Info.plist itself from the JSON file at <magenta>build.info_json_path</>.
+        crumble generates Info.plist itself from the JSON file at <magenta>build.info_json_path</>.
         It always writes CFBundleExecutable, CFBundleIdentifier, CFBundlePackageType
         and the version keys, overriding anything in that file.
-        See <blue>strudel help config</>.
+        See <blue>crumble help config</>.
 
         ## App display name
 
@@ -1706,12 +1706,12 @@ fn print_macos_app() {
 
         Decide on sandboxing up front. Adding it to an app that assumed
         unrestricted file access is the most common late-stage rework. See
-        <blue>strudel help entitlements</>.
+        <blue>crumble help entitlements</>.
 
         ## See also
 
-        <blue>strudel help entitlements</>
-        <blue>strudel help signing</>
-        <blue>strudel help notarize</>
+        <blue>crumble help entitlements</>
+        <blue>crumble help signing</>
+        <blue>crumble help notarize</>
     "#});
 }

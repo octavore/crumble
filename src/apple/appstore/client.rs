@@ -70,15 +70,15 @@ impl AppStoreClient {
               APPLE_API_KEY_PATH   path to your .p8 key file
               APPLE_API_ISSUER     issuer UUID from App Store Connect
 
-            or under [apple] in strudel.toml. Run `strudel help notarize` for details.
+            or under [apple] in crumble.toml. Run `crumble help notarize` for details.
          "}
         .to_string();
         if cfg.target_platform.platform() == Platform::Ios {
             msg.push_str(indoc! {"
 
                 iOS targets use App Store Connect unless `provisioning.backend = \"free\"` is set in
-                strudel.toml. For a free Apple ID without a paid developer account, set it and run
-                `strudel login`.
+                crumble.toml. For a free Apple ID without a paid developer account, set it and run
+                `crumble login`.
              "});
         }
         let key_path = cfg.apple_api_key_path.as_ref().context(msg)?;

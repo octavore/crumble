@@ -116,7 +116,7 @@ impl MacosBuilder {
             "<yellow>warning:</yellow> `[provisioning] profile` is not set, so no provisioning \
              profile is embedded. The app may fail at launch without one for these \
              capabilities. Set `[provisioning] profile` to a profile path, or to \"auto\" to let \
-             strudel manage it:{lines}"
+             crumble manage it:{lines}"
         );
     }
 
@@ -153,7 +153,7 @@ impl MacosBuilder {
         }
         report_pinned_findings(
             findings,
-            "Point `[provisioning] profile` at a valid file, or set it to \"auto\" to let strudel \
+            "Point `[provisioning] profile` at a valid file, or set it to \"auto\" to let crumble \
              manage the profile.",
         )
     }
@@ -216,7 +216,7 @@ fn target(
     }
     let mut places = Vec::new();
     if !names.is_empty() {
-        places.push("`capabilities` in strudel.toml".to_string());
+        places.push("`capabilities` in crumble.toml".to_string());
     }
     if let Some(path) = &entitlements_path {
         places.push(format!("the entitlements file {}", path.display()));

@@ -1,4 +1,4 @@
-//! Strudel-managed macOS provisioning profiles.
+//! Crumble-managed macOS provisioning profiles.
 //!
 //! A plain Developer ID-signed app generally needs no provisioning profile:
 //! most entitlements, including the App Sandbox and the hardened runtime
@@ -6,13 +6,13 @@
 //! are the exception and are checked against an embedded profile even outside
 //! the Mac App Store, App Groups and Network Extensions being the two most
 //! commonly hit. Those projects set `[provisioning] profile = "auto"`, or
-//! `provisioning.profile = "auto"` on an extension, and let strudel create,
+//! `provisioning.profile = "auto"` on an extension, and let crumble create,
 //! cache, and refresh the profile. A bundle ID with neither embeds none.
 //!
 //! The signing identity decides the profile type. A Developer ID identity gets
 //! a `MAC_APP_DIRECT` profile. An Apple Development or Mac Developer identity
 //! gets a `MAC_APP_DEVELOPMENT` profile for the devices in
-//! `.strudel/devices.toml`.
+//! `.crumble/devices.toml`.
 //!
 //! - [`capabilities`] required capabilities and pinned-profile checks, without
 //!   network calls
@@ -35,17 +35,17 @@ use crate::builder::MacosBuilder;
 use crate::builder::profile::ProfileRequest;
 use crate::paths::managed_profile_path;
 
-/// Why strudel manages the profile of a bundle ID.
+/// Why crumble manages the profile of a bundle ID.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ManagedBy {
     /// `profile = "auto"`. Failures are errors.
     Config,
-    /// `strudel profile fetch --out` for a bundle ID with no profile
+    /// `crumble profile fetch --out` for a bundle ID with no profile
     /// configured. Failures are errors.
     Requested,
 }
 
-/// Profile strudel creates or refreshes for one bundle ID.
+/// Profile crumble creates or refreshes for one bundle ID.
 struct ManagedProfile {
     pub request: ProfileRequest,
     pub managed_by: ManagedBy,
@@ -55,7 +55,7 @@ impl MacosBuilder {
     /// Create or refresh the provisioning profile for every bundle ID
     /// configured with `profile = "auto"`. The signing identity decides the
     /// profile type. Profiles are cached at
-    /// `.strudel/<bundle_id>.provisionprofile`. Extensions are also supported,
+    /// `.crumble/<bundle_id>.provisionprofile`. Extensions are also supported,
     /// using their own bundle IDs.
     ///
     /// Required capabilities are enabled in the same step, and both changes
@@ -66,7 +66,7 @@ impl MacosBuilder {
     /// App Store Connect on each signed build. An unsigned build skips them.
     /// No App Store Connect calls are made if there are none and every managed
     /// profile on disk is current and grants the required entitlements.
-    /// `force` recreates every managed profile regardless, for `strudel profile
+    /// `force` recreates every managed profile regardless, for `crumble profile
     /// fetch --force`.
     ///
     /// Must run before the bundle is assembled, which is what copies each
@@ -134,7 +134,7 @@ impl MacosBuilder {
     /// Profile of every bundle ID (host and extensions) that could have a
     /// profile fetched for it, skipping any that already point at
     /// an explicit (non-`"auto"`) `profile` path. Used only by
-    /// `strudel profile fetch --out`, an ad hoc fetch whose result is meant to
+    /// `crumble profile fetch --out`, an ad hoc fetch whose result is meant to
     /// be committed and pinned via an explicit `profile` path
     /// rather than left on `"auto"`.
     fn all_profiles(&self, targets: &[Target]) -> Vec<ManagedProfile> {
@@ -198,9 +198,9 @@ impl MacosBuilder {
                 "`profile = \"auto\"` needs a signing identity (Developer ID Application, Apple \
                  Development, or Mac Developer), but none is configured, so this build would be \
                  signed ad-hoc.\n\
-                 Set `identity` in the [apple] section of strudel.toml (or \
+                 Set `identity` in the [apple] section of crumble.toml (or \
                  APPLE_SIGNING_IDENTITY), or remove `[provisioning] profile` for an unsigned \
-                 local build. See `strudel help signing`."
+                 local build. See `crumble help signing`."
             );
         }
         Ok(())
@@ -268,11 +268,11 @@ mod tests {
     fn managed_profiles_includes_host_and_managed_extensions() {
         let mut cfg = resolved_macos();
         cfg.manage_provisioning_profile = true;
-        cfg.provisioning_profile = Some(PathBuf::from("/x/.strudel/b.provisionprofile"));
+        cfg.provisioning_profile = Some(PathBuf::from("/x/.crumble/b.provisionprofile"));
         cfg.extensions = vec![
             extension(
                 "b.ext1",
-                Some(PathBuf::from("/x/.strudel/b.ext1.provisionprofile")),
+                Some(PathBuf::from("/x/.crumble/b.ext1.provisionprofile")),
                 true,
             ),
             extension(
@@ -297,7 +297,7 @@ mod tests {
             extension("b.auto", None, false),
             extension(
                 "b.managed",
-                Some(PathBuf::from("/x/.strudel/b.managed.provisionprofile")),
+                Some(PathBuf::from("/x/.crumble/b.managed.provisionprofile")),
                 true,
             ),
             extension(

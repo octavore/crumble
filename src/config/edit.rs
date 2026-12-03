@@ -1,4 +1,4 @@
-//! Edits of strudel.toml that keep comments and formatting.
+//! Edits of crumble.toml that keep comments and formatting.
 
 use std::fs;
 use std::path::Path;

@@ -22,7 +22,7 @@ struct Change {
     new_build: String,
 }
 
-/// `strudel config version`: print the current `app.version` /
+/// `crumble config version`: print the current `app.version` /
 /// `app.build_number` for every target, without modifying the file. Lines
 /// are labeled with the target id when targets disagree (or `force_labels`
 /// is set); otherwise a single unlabeled line is printed since every target
@@ -49,8 +49,8 @@ pub(crate) fn show(config: &Path, force_labels: bool) -> Result<()> {
     Ok(())
 }
 
-/// `strudel config increment-version`: bump `app.version` or
-/// `app.build_number` in `strudel.toml`, after confirming the change.
+/// `crumble config increment-version`: bump `app.version` or
+/// `app.build_number` in `crumble.toml`, after confirming the change.
 pub(crate) fn increment(config: &Path, component: Component) -> Result<()> {
     let text =
         fs::read_to_string(config).with_context(|| format!("reading {}", config.display()))?;

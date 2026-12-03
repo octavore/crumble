@@ -442,7 +442,7 @@ mod tests {
             false,
         )
         .unwrap();
-        let configured = PathBuf::from("/x/.strudel/com.example.app.provisionprofile");
+        let configured = PathBuf::from("/x/.crumble/com.example.app.provisionprofile");
         let profile = b
             .embedded_profile(dir.path(), Some(configured.as_path()), "com.example.app")
             .unwrap();

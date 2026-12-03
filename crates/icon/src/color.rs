@@ -56,7 +56,7 @@ mod tests {
     fn multibyte_char_is_rejected_and_does_not_panic() {
         // "aÿbcd" is six bytes but byte 2 is inside the two-byte 'ÿ', so a
         // naive `stripped[0..2]` would panic instead of erroring. Reachable
-        // from `[build.icon] background` in a user's strudel.toml.
+        // from `[build.icon] background` in a user's crumble.toml.
         assert_eq!("aÿbcd".len(), 6);
         assert!(parse_hex_color("#aÿbcd").is_err());
         assert!(parse_hex_color("#日本語").is_err());

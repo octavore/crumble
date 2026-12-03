@@ -16,7 +16,7 @@ impl AppStoreClient {
     /// chain, and the newer `DEVELOPER_ID_APPLICATION_G2` chain that a fresh
     /// CSR comes back on by default today. A profile that only embeds one
     /// generation silently fails to authorize a signing identity issued
-    /// under the other - see the strudel README's "Signing & notarization"
+    /// under the other - see the crumble README's "Signing & notarization"
     /// section. G2 certificates are listed first, since they're the ones a
     /// newly-issued identity is actually likely to use.
     pub fn list_developer_id_application_certificates(&self) -> Result<Vec<Cert>> {

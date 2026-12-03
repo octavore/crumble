@@ -16,12 +16,12 @@ pub struct Paths {
     pub dmg: PathBuf,
     pub info_plist: PathBuf,
     pub entitlements_plist: PathBuf,
-    pub strudel_dir: PathBuf,
-    pub strudel_temp_dmg: PathBuf,
+    pub crumble_dir: PathBuf,
+    pub crumble_temp_dmg: PathBuf,
     pub dmg_staging: PathBuf,
-    /// Cached provisioning profile: `.strudel/<bundle_id>.mobileprovision`.
+    /// Cached provisioning profile: `.crumble/<bundle_id>.mobileprovision`.
     pub cached_profile: PathBuf,
-    /// Tracked device set: `.strudel/devices.toml`.
+    /// Tracked device set: `.crumble/devices.toml`.
     pub devices_toml: PathBuf,
     /// One entry per [`ResolvedExtension`], in the same order. Empty when no
     /// extensions are configured.
@@ -87,28 +87,28 @@ impl Paths {
         } = cfg;
         let app_bundle = build_dir.join(format!("{app_name}.app"));
         let dmg_name = format!("{app_name}-{version}.dmg");
-        let strudel_dir = strudel_dir(source_dir);
+        let crumble_dir = crumble_dir(source_dir);
         let extension_paths = extensions
             .iter()
             .map(|ext| ExtensionPaths::for_extension(&app_bundle, build_dir, ext))
             .collect();
         Paths {
-            strudel_temp_dmg: strudel_dir.join(&dmg_name),
-            dmg_staging: strudel_dir.join("dmg-staging"),
-            cached_profile: strudel_dir.join(format!("{bundle_id}.mobileprovision")),
-            devices_toml: strudel_dir.join("devices.toml"),
+            crumble_temp_dmg: crumble_dir.join(&dmg_name),
+            dmg_staging: crumble_dir.join("dmg-staging"),
+            cached_profile: crumble_dir.join(format!("{bundle_id}.mobileprovision")),
+            devices_toml: crumble_dir.join("devices.toml"),
             dmg: build_dir.join(dmg_name),
             info_plist: app_bundle.join("Contents/Info.plist"),
             entitlements_plist: build_dir.join("Entitlements.plist"),
             build_dir: build_dir.clone(),
             app_bundle,
-            strudel_dir,
+            crumble_dir,
             extensions: extension_paths,
         }
     }
 
     pub fn pending_submission(&self, uuid: &str) -> PendingSubmission {
-        let dir = self.strudel_dir.join(uuid);
+        let dir = self.crumble_dir.join(uuid);
         let dmg_name = self.dmg.file_name().unwrap();
         PendingSubmission {
             dmg: dir.join(dmg_name),
@@ -118,54 +118,54 @@ impl Paths {
     }
 }
 
-/// Paths for per-machine strudel data stored under `$XDG_DATA_HOME/strudel/`
-/// (defaults to `~/.local/share/strudel/`). These files are global to the
+/// Paths for per-machine crumble data stored under `$XDG_DATA_HOME/crumble/`
+/// (defaults to `~/.local/share/crumble/`). These files are global to the
 /// machine, not tied to any project directory.
-pub struct StrudelData {
-    /// `accounts/`, one subdirectory per account signed in with `strudel
+pub struct CrumbleData {
+    /// `accounts/`, one subdirectory per account signed in with `crumble
     /// login`, named by DSID. Each holds the session, team cache, and dev
     /// credentials of that account.
     pub accounts_dir: PathBuf,
-    /// `strudel-dev.keychain-db`, persistent keychain holding the dev
+    /// `crumble-dev.keychain-db`, persistent keychain holding the dev
     /// identity.
     pub keychain_db: PathBuf,
 }
 
-impl StrudelData {
+impl CrumbleData {
     /// Locate (and create if needed) the XDG data directory.
     pub fn locate() -> Result<Self> {
-        let dirs = xdg::BaseDirectories::with_prefix("strudel");
+        let dirs = xdg::BaseDirectories::with_prefix("crumble");
         // place_data_file creates the parent directory.
         let keychain_db = dirs
-            .place_data_file("strudel-dev.keychain-db")
-            .context("Failed to locate strudel data dir")?;
+            .place_data_file("crumble-dev.keychain-db")
+            .context("Failed to locate crumble data dir")?;
         let dir = keychain_db.parent().unwrap().to_owned();
-        Ok(StrudelData {
+        Ok(CrumbleData {
             accounts_dir: dir.join("accounts"),
             keychain_db,
         })
     }
 }
 
-/// The project's `.strudel` state directory, holding cached profiles, the
+/// The project's `.crumble` state directory, holding cached profiles, the
 /// tracked device set, and pending notarization submissions.
-pub fn strudel_dir(source_dir: &Path) -> PathBuf {
-    source_dir.join(".strudel")
+pub fn crumble_dir(source_dir: &Path) -> PathBuf {
+    source_dir.join(".crumble")
 }
 
-/// Cache path for a strudel-managed macOS provisioning profile. Uses macOS's
-/// `.provisionprofile` extension, matching what strudel embeds at
+/// Cache path for a crumble-managed macOS provisioning profile. Uses macOS's
+/// `.provisionprofile` extension, matching what crumble embeds at
 /// `Contents/embedded.provisionprofile`, and is keyed by bundle ID so the host
 /// app and each extension get their own.
 pub fn managed_profile_path(source_dir: &Path, bundle_id: &str) -> PathBuf {
-    strudel_dir(source_dir).join(format!("{bundle_id}.provisionprofile"))
+    crumble_dir(source_dir).join(format!("{bundle_id}.provisionprofile"))
 }
 
-/// Create the `.strudel` directory and write a self-ignoring `.gitignore`
+/// Create the `.crumble` directory and write a self-ignoring `.gitignore`
 /// containing `*` so none of its contents are accidentally committed.
-pub fn ensure_strudel_dir(strudel_dir: &Path) -> Result<()> {
-    std::fs::create_dir_all(strudel_dir)?;
-    let gitignore = strudel_dir.join(".gitignore");
+pub fn ensure_crumble_dir(crumble_dir: &Path) -> Result<()> {
+    std::fs::create_dir_all(crumble_dir)?;
+    let gitignore = crumble_dir.join(".gitignore");
     if !gitignore.exists() {
         std::fs::write(gitignore, "*\n")?;
     }
@@ -208,14 +208,14 @@ mod tests {
     }
 
     #[test]
-    fn ios_cache_paths_are_under_strudel_dir() {
+    fn ios_cache_paths_are_under_crumble_dir() {
         let p = Paths::new(&cfg("/out", "MyApp", "1.0"));
-        // source_dir = "/src", so strudel_dir = "/src/.strudel"
+        // source_dir = "/src", so crumble_dir = "/src/.crumble"
         assert_eq!(
             p.cached_profile,
-            PathBuf::from("/src/.strudel/x.mobileprovision")
+            PathBuf::from("/src/.crumble/x.mobileprovision")
         );
-        assert_eq!(p.devices_toml, PathBuf::from("/src/.strudel/devices.toml"));
+        assert_eq!(p.devices_toml, PathBuf::from("/src/.crumble/devices.toml"));
     }
 
     #[test]

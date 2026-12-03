@@ -10,13 +10,13 @@ use crate::apple::fingerprint::parse_fingerprint;
 use crate::builder::keychain as kc;
 use crate::config::{Platform, ResolvedConfig};
 use crate::devices::{DeviceSet, PortalEntry};
-use crate::paths::{Paths, StrudelData, ensure_strudel_dir};
+use crate::paths::{CrumbleData, Paths, ensure_crumble_dir};
 
 /// Interactive sign-in. Prompts for Apple ID + password + 2FA and persists
 /// the resulting session under
-/// `~/.local/share/strudel/accounts/<dsid>/session.json`.
+/// `~/.local/share/crumble/accounts/<dsid>/session.json`.
 pub fn login(apple_id_email: Option<String>) -> Result<()> {
-    let data = StrudelData::locate()?;
+    let data = CrumbleData::locate()?;
     let apple_id = get_apple_id()?;
 
     let email = match apple_id_email {
@@ -58,7 +58,7 @@ pub fn login(apple_id_email: Option<String>) -> Result<()> {
     cprintln!(
         "<dim>Free provisioning allows 7-day profiles, 3 devices, and 10 App IDs.\n\
          Paid accounts have no such limits and sign through App Store Connect.\n\
-         Builds use the session only if `backend = \"free\"`. `strudel icloud-containers` \
+         Builds use the session only if `backend = \"free\"`. `crumble icloud-containers` \
          always uses it.</dim>"
     );
     Ok(())
@@ -67,7 +67,7 @@ pub fn login(apple_id_email: Option<String>) -> Result<()> {
 /// Clear the session and cached credentials of one account. A picker chooses
 /// the account if several are signed in.
 pub fn logout() -> Result<()> {
-    let data = StrudelData::locate()?;
+    let data = CrumbleData::locate()?;
     let mut signed_in = accounts::list(&data)?;
 
     let account = match signed_in.len() {
@@ -117,7 +117,7 @@ struct FreeSession {
 /// Sign-in state for `team_id`. An empty `team_id` uses the only signed-in
 /// account and its personal team.
 fn free_session(team_id: &str) -> Result<FreeSession> {
-    let data = StrudelData::locate()?;
+    let data = CrumbleData::locate()?;
     let apple_id = get_apple_id()?;
     let account = accounts::for_config(&data, &apple_id, team_id)?;
     let session = account.load_session()?;
@@ -132,7 +132,7 @@ fn free_session(team_id: &str) -> Result<FreeSession> {
 
 /// Account whose dev certificate signs free-provisioned builds of `team_id`.
 pub fn free_account(team_id: &str) -> Result<Account> {
-    let data = StrudelData::locate()?;
+    let data = CrumbleData::locate()?;
     let apple_id = get_apple_id()?;
     accounts::for_config(&data, &apple_id, team_id)
 }
@@ -192,7 +192,7 @@ pub fn auto_fetch_profile(
     caps: &[&'static CapabilityDef],
     paths: &Paths,
 ) -> Result<()> {
-    let data = StrudelData::locate()?;
+    let data = CrumbleData::locate()?;
     let FreeSession {
         apple_id,
         account,
@@ -203,8 +203,8 @@ pub fn auto_fetch_profile(
     let device_set = DeviceSet::load_for(&paths.devices_toml, Platform::Ios)?;
     if device_set.device.is_empty() {
         bail!(
-            "No devices tracked in .strudel/devices.toml.\n\
-             Run `strudel devices add` to register your device(s)."
+            "No devices tracked in .crumble/devices.toml.\n\
+             Run `crumble devices add` to register your device(s)."
         );
     }
 
@@ -250,7 +250,7 @@ pub fn auto_fetch_profile(
             )
         })?;
 
-    ensure_strudel_dir(&paths.strudel_dir)?;
+    ensure_crumble_dir(&paths.crumble_dir)?;
     std::fs::write(target.cache_path, &profile.mobileprovision)
         .context("writing provisioning profile")?;
     cprintln!(
@@ -271,7 +271,7 @@ pub fn auto_fetch_profile(
 /// Free backend is active and the profile is already current (so
 /// `auto_fetch_profile` was skipped).
 pub fn ensure_keychain_ready(account: &Account) -> Result<()> {
-    let data = StrudelData::locate()?;
+    let data = CrumbleData::locate()?;
     if account.cert_der().exists() && account.key_pem().exists() {
         let cert = std::fs::read(account.cert_der()).context("reading cached cert")?;
         let key = std::fs::read(account.key_pem()).context("reading cached key")?;

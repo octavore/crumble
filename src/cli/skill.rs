@@ -15,7 +15,7 @@ pub(crate) struct SkillCmd {
 #[derive(Subcommand)]
 enum SkillAction {
     /// Write a skill (SKILL.md, plus any bundled files) that points an AI
-    /// coding agent at strudel docs or tooling for this project. With no
+    /// coding agent at crumble docs or tooling for this project. With no
     /// argument, prompts with a multi-select of every installable skill.
     Install {
         /// Which skill to install; omit to pick interactively
@@ -93,7 +93,7 @@ impl SkillCmd {
 }
 
 /// Prompts with a checkbox list of every installable skill, defaulting to
-/// just `strudel` checked (space to toggle, enter to confirm).
+/// just `crumble` checked (space to toggle, enter to confirm).
 fn select_kinds(action: &str) -> Result<Vec<SkillKind>> {
     let selected = inquire::MultiSelect::new(
         &format!("Which skill(s) do you want to {action}?"),

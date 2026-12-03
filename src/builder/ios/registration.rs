@@ -11,7 +11,7 @@ use crate::config::{IosProvisioningBackend, Platform};
 use crate::devices::{
     DeviceSet, PortalEntry, confirm_add, print_device_header, print_registration,
 };
-use crate::paths::ensure_strudel_dir;
+use crate::paths::ensure_crumble_dir;
 
 #[derive(Deserialize)]
 struct DevicectlOutput {
@@ -138,7 +138,7 @@ impl DeviceInfo {
         if !self.is_paired() {
             cprintln!(
                 "{pad}<yellow>Not paired. Unlock the device and tap Trust, then run \
-                 `strudel devices` again. If it still shows unpaired, disconnect and \
+                 `crumble devices` again. If it still shows unpaired, disconnect and \
                  reconnect the device. Developer Mode does not appear in Settings > \
                  Privacy & Security until the device is trusted.</yellow>"
             );
@@ -160,7 +160,7 @@ struct DevicectlDeviceProperties {
 
 impl IosBuilder {
     /// Register connected iOS devices on the portal (if not already, and if
-    /// `register` is set) and record them in `.strudel/devices.toml`.
+    /// `register` is set) and record them in `.crumble/devices.toml`.
     pub fn device_add(&self, device_selectors: &[String], register: bool) -> Result<()> {
         let connected = self.list_connected_devices()?;
 
@@ -171,19 +171,19 @@ impl IosBuilder {
                 for d in &known {
                     d.print(false, None, "", "");
                 }
-                bail!("Fix the items above, then run `strudel devices add` again.");
+                bail!("Fix the items above, then run `crumble devices add` again.");
             }
             bail!(
                 "No connected iOS devices found.\n\n\
                  To add a device:\n\
                  1. Connect the device to this Mac with a cable and unlock it.\n\
-                 2. Tap Trust when prompted on the device, then run `strudel devices` \
+                 2. Tap Trust when prompted on the device, then run `crumble devices` \
                  again to confirm it is paired. If it still shows unpaired, disconnect and \
                  reconnect the device.\n\
                  3. On the device, open Settings > Privacy & Security > Developer Mode, \
                  turn it on, and restart when prompted. The option does not appear until \
                  the device is trusted.\n\
-                 4. Run `strudel devices add` again."
+                 4. Run `crumble devices add` again."
             );
         }
 
@@ -216,7 +216,7 @@ impl IosBuilder {
             if filtered.is_empty() {
                 bail!(
                     "None of the connected devices match the given selectors.\n\
-                     Run `strudel devices add` without `--device` to register \
+                     Run `crumble devices add` without `--device` to register \
                      all connected devices."
                 );
             }
@@ -228,7 +228,7 @@ impl IosBuilder {
                 if register {
                     cprintln!("<dim>[dry-run]</dim> Would register {name} ({udid}) on portal");
                 }
-                cprintln!("<dim>[dry-run]</dim> Would add to .strudel/devices.toml");
+                cprintln!("<dim>[dry-run]</dim> Would add to .crumble/devices.toml");
             }
             return Ok(());
         }
@@ -246,7 +246,7 @@ impl IosBuilder {
         for (udid, name) in &to_register {
             device_set.upsert(name.clone(), udid.clone());
         }
-        ensure_strudel_dir(&self.paths.strudel_dir)?;
+        ensure_crumble_dir(&self.paths.crumble_dir)?;
         device_set.save(&self.paths.devices_toml)?;
 
         println!();
@@ -256,21 +256,21 @@ impl IosBuilder {
         let action = if register { "Registered" } else { "Tracked" };
         cprintln!(
             "\n<green>Done!</green> {action} {} device(s). \
-             Run `strudel run --device` to build and install.",
+             Run `crumble run --device` to build and install.",
             to_register.len()
         );
         Ok(())
     }
 
     /// Register a device on the portal by UDID/name (if `register` is set)
-    /// and track it in `.strudel/devices.toml`. For a device that is not
+    /// and track it in `.crumble/devices.toml`. For a device that is not
     /// connected.
     pub fn device_add_manual(&self, name: &str, udid: &str, register: bool) -> Result<()> {
         if self.dry_run {
             if register {
                 cprintln!("<dim>[dry-run]</dim> Would register {name} ({udid}) on portal");
             }
-            cprintln!("<dim>[dry-run]</dim> Would add to .strudel/devices.toml");
+            cprintln!("<dim>[dry-run]</dim> Would add to .crumble/devices.toml");
             return Ok(());
         }
         confirm_add(&[(name, udid)], Platform::Ios, register)?;
@@ -281,7 +281,7 @@ impl IosBuilder {
 
         let mut device_set = DeviceSet::load(&self.paths.devices_toml)?;
         device_set.upsert_on(name.to_string(), udid.to_string(), Platform::Ios);
-        ensure_strudel_dir(&self.paths.strudel_dir)?;
+        ensure_crumble_dir(&self.paths.crumble_dir)?;
         device_set.save(&self.paths.devices_toml)?;
 
         cprintln!("\n<green>✔</green> {name} ({udid})\n\n<green>Done!</green> Tracked 1 device.");
@@ -289,7 +289,7 @@ impl IosBuilder {
     }
 
     /// Register a single device on the portal by UDID/name, without tracking
-    /// it in `.strudel/devices.toml`. For registering a device you don't have
+    /// it in `.crumble/devices.toml`. For registering a device you don't have
     /// connected locally (e.g. a teammate's).
     pub fn device_register(&self, name: &str, udid: &str) -> Result<()> {
         if self.dry_run {
@@ -388,7 +388,7 @@ impl IosBuilder {
     ///
     /// Tries `--device` selectors, then `[ios] device` config, then
     /// auto-detected connected devices. All resolved UDIDs must be tracked in
-    /// `.strudel/devices.toml`.
+    /// `.crumble/devices.toml`.
     pub(super) fn resolve_target_udids(&self, device_selectors: &[String]) -> Result<Vec<String>> {
         let ios_settings = &self.ios;
         let device_set = DeviceSet::load_for(&self.paths.devices_toml, Platform::Ios)?;
@@ -399,8 +399,8 @@ impl IosBuilder {
                 match device_set.resolve(selector) {
                     Some(udid) => udids.push(udid.to_string()),
                     None => bail!(
-                        "Device {:?} is not tracked in .strudel/devices.toml.\n\
-                         Run `strudel devices add` to register your device(s).",
+                        "Device {:?} is not tracked in .crumble/devices.toml.\n\
+                         Run `crumble devices add` to register your device(s).",
                         selector
                     ),
                 }
@@ -412,8 +412,8 @@ impl IosBuilder {
             return match device_set.resolve(selector) {
                 Some(udid) => Ok(vec![udid.to_string()]),
                 None => bail!(
-                    "Device {:?} (from [ios] config) is not tracked in .strudel/devices.toml.\n\
-                     Run `strudel devices add` to register your device(s).",
+                    "Device {:?} (from [ios] config) is not tracked in .crumble/devices.toml.\n\
+                     Run `crumble devices add` to register your device(s).",
                     selector
                 ),
             };
@@ -444,7 +444,7 @@ impl IosBuilder {
         for (udid, name) in &unregistered {
             self.note(cformat!(
                 "<dim>Skipping untracked device {name} ({udid}). Run \
-                 `strudel devices add` to add it.</dim>"
+                 `crumble devices add` to add it.</dim>"
             ));
         }
 
@@ -612,8 +612,8 @@ fn resolve_connected(
 
     let resolution = match registered.len() {
         0 => bail!(
-            "No connected devices are tracked in .strudel/devices.toml.\n\
-             Run `strudel devices add` to register your device(s)."
+            "No connected devices are tracked in .crumble/devices.toml.\n\
+             Run `crumble devices add` to register your device(s)."
         ),
         1 => {
             let (udid, name) = registered.into_iter().next().unwrap();

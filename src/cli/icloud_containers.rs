@@ -17,8 +17,8 @@ enum IcloudContainersAction {
     ///
     /// Containers cannot be deleted. Each identifier stays reserved on the
     /// team permanently. Identifiers that already exist are skipped. Does not
-    /// read `containers` from strudel.toml. Requires a terminal. Needs a paid
-    /// Apple Developer Program team and an Apple ID session (`strudel login`)
+    /// read `containers` from crumble.toml. Requires a terminal. Needs a paid
+    /// Apple Developer Program team and an Apple ID session (`crumble login`)
     /// of the account that owns the team. Apple's container endpoints are
     /// undocumented.
     ///
@@ -29,27 +29,27 @@ enum IcloudContainersAction {
         #[arg(required = true)]
         identifiers: Vec<String>,
 
-        /// Team id. Defaults to `team_id` in strudel.toml. The team id picks
+        /// Team id. Defaults to `team_id` in crumble.toml. The team id picks
         /// the signed-in Apple ID.
         #[arg(long)]
         team: Option<String>,
     },
     /// List the iCloud containers on the team. Read-only.
     List {
-        /// Team id. Defaults to `team_id` in strudel.toml. The team id picks
+        /// Team id. Defaults to `team_id` in crumble.toml. The team id picks
         /// the signed-in Apple ID.
         #[arg(long)]
         team: Option<String>,
     },
-    /// Link the `containers` of strudel.toml to the App ID of each target.
+    /// Link the `containers` of crumble.toml to the App ID of each target.
     ///
     /// Builds never link containers. Containers must exist already, so run
     /// `create` first. If the iCloud capability is off for the App ID, offers
-    /// to enable it. If strudel.toml does not list iCloud in `capabilities`,
+    /// to enable it. If crumble.toml does not list iCloud in `capabilities`,
     /// offers to add it. Needs a paid Apple Developer Program team and an
-    /// Apple ID session (`strudel login`) of the account that owns the team.
+    /// Apple ID session (`crumble login`) of the account that owns the team.
     Link {
-        /// Team id. Defaults to `team_id` in strudel.toml. The team id picks
+        /// Team id. Defaults to `team_id` in crumble.toml. The team id picks
         /// the signed-in Apple ID.
         #[arg(long)]
         team: Option<String>,

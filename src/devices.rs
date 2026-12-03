@@ -29,7 +29,7 @@ pub fn print_untracked(
     }
     println!();
     cprintln!(
-        "{pad}<dim>Registered, untracked (track with `strudel devices add --udid <<udid>> \
+        "{pad}<dim>Registered, untracked (track with `crumble devices add --udid <<udid>> \
          --platform {}`)</dim>",
         platform.as_str()
     );
@@ -63,7 +63,7 @@ pub fn print_registration(registered: Option<bool>, tracked: bool, account: &str
             cprintln!("{pad}  <green>Registered</green> <dim>on {account},</dim> {tracked}")
         },
         Some(false) => cprintln!(
-            "{pad}  <yellow>Not registered</yellow> <dim>on {account},</dim> {tracked} <dim>(run `strudel devices add`)</dim>"
+            "{pad}  <yellow>Not registered</yellow> <dim>on {account},</dim> {tracked} <dim>(run `crumble devices add`)</dim>"
         ),
         None => cprintln!("{pad}  <dim>Registration unknown,</dim> {tracked}"),
     }
@@ -77,12 +77,12 @@ pub fn confirm_add(devices: &[(&str, &str)], platform: Platform, register: bool)
     if register {
         cprintln!(
             "This registers the following {} device(s) on App Store Connect, if not already \
-             registered, and tracks them in .strudel/devices.toml:",
+             registered, and tracks them in .crumble/devices.toml:",
             platform.label()
         );
     } else {
         cprintln!(
-            "This tracks the following {} device(s) in .strudel/devices.toml without \
+            "This tracks the following {} device(s) in .crumble/devices.toml without \
              registering them on App Store Connect:",
             platform.label()
         );

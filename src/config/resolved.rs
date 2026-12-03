@@ -59,15 +59,15 @@ pub enum ResolvedIcon {
     },
 }
 
-/// Source of a resolved value, so `strudel status` can report where a
+/// Source of a resolved value, so `crumble status` can report where a
 /// value comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ValueSource {
     /// The matching `APPLE_*` environment variable.
     Env,
-    /// Set in this project's strudel.toml.
+    /// Set in this project's crumble.toml.
     Project,
-    /// Inherited from the global config (`~/.config/strudel/config.toml`).
+    /// Inherited from the global config (`~/.config/crumble/config.toml`).
     Global,
     /// Derived at build time from an imported `APPLE_CERTIFICATE`.
     Certificate,
@@ -90,9 +90,9 @@ impl ValueSource {
     }
 }
 
-/// A resolved string value paired with its source so `strudel status` can
+/// A resolved string value paired with its source so `crumble status` can
 /// show e.g. that a team id was inherited from the global config rather than
-/// set in the project's strudel.toml.
+/// set in the project's crumble.toml.
 #[derive(Debug, Clone, Default)]
 pub struct Sourced {
     pub value: String,
@@ -124,7 +124,7 @@ impl From<&str> for Sourced {
     }
 }
 
-/// All resolved targets from a `strudel.toml`. Single-target configs produce
+/// All resolved targets from a `crumble.toml`. Single-target configs produce
 /// exactly one entry; `[[target]]` configs produce one per block.
 #[derive(Debug)]
 pub struct ResolvedProject {
@@ -165,7 +165,7 @@ impl ResolvedProject {
             .collect();
 
         if eligible.is_empty() {
-            bail!("No {} targets in strudel.toml", platform.label());
+            bail!("No {} targets in crumble.toml", platform.label());
         }
 
         if let Some(selector) = selector {
@@ -262,10 +262,10 @@ pub struct ResolvedConfig {
     /// Dynamic libraries resolved and ready to embed in `Contents/Frameworks`.
     pub embed_libs: Vec<PathBuf>,
     /// Provisioning profile to embed in the bundle, if configured. When
-    /// `manage_provisioning_profile` is set this is the cache path strudel
+    /// `manage_provisioning_profile` is set this is the cache path crumble
     /// writes, which may not exist until the profile step has run.
     pub provisioning_profile: Option<PathBuf>,
-    /// `[provisioning] profile = "auto"`: strudel creates and refreshes the
+    /// `[provisioning] profile = "auto"`: crumble creates and refreshes the
     /// profile at `provisioning_profile` rather than expecting one to exist.
     /// See [`crate::builder::MacosBuilder::ensure_profiles`].
     pub manage_provisioning_profile: bool,
@@ -281,15 +281,15 @@ pub struct ResolvedConfig {
 
     pub target_platform: ResolvedTargetPlatform,
 
-    // Notarization identifiers (from strudel.toml or the environment).
+    // Notarization identifiers (from crumble.toml or the environment).
     pub team_id: Sourced,
     pub apple_api_issuer: Sourced,
     pub apple_api_key: Sourced,
     pub apple_api_key_path: Option<PathBuf>,
-    /// Apple ID email that pre-fills the `strudel login` prompt.
+    /// Apple ID email that pre-fills the `crumble login` prompt.
     pub apple_id: Sourced,
 
-    // Secrets (read from the environment only, never from strudel.toml).
+    // Secrets (read from the environment only, never from crumble.toml).
     pub apple_certificate: SecretString,
     pub apple_certificate_password: SecretString,
 }

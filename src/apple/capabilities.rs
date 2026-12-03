@@ -151,13 +151,13 @@ pub struct CapabilityDef {
     /// Entitlement values are portal identifiers that must be assigned.
     pub identifiers: bool,
     /// `updateAppId` feature used by free provisioning and by
-    /// `strudel icloud-containers link`. Set only for capabilities that free
+    /// `crumble icloud-containers link`. Set only for capabilities that free
     /// accounts can use.
     ///
     /// Experimental. Apple does not document this scheme.
     pub free_feature: Known<FreeFeature>,
     /// Apple documentation URL or test that verified the entry. Required if
-    /// any field is `Verified`. Shown by `strudel help entitlements`.
+    /// any field is `Verified`. Shown by `crumble help entitlements`.
     pub source: Option<&'static str>,
 }
 
@@ -547,7 +547,7 @@ pub fn lookup_name(name: &str) -> Result<&'static CapabilityDef> {
     by_name(name).ok_or_else(|| {
         anyhow::anyhow!(
             "Unknown capability {name:?} in `capabilities`. \
-             See `strudel help entitlements` for the supported set."
+             See `crumble help entitlements` for the supported set."
         )
     })
 }
@@ -576,7 +576,7 @@ pub fn by_entitlement_key(key: &str) -> Option<&'static CapabilityDef> {
 }
 
 /// Look up a capability by its display name (case-insensitive), as it would
-/// be written in `capabilities` in strudel.toml.
+/// be written in `capabilities` in crumble.toml.
 pub fn by_name(name: &str) -> Option<&'static CapabilityDef> {
     CAPABILITIES
         .iter()

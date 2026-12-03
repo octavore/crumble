@@ -1,6 +1,6 @@
-//! `strudel status` prints the environment, global config, the Apple ID
-//! sessions stored under `~/.local/share/strudel/accounts/`, and the
-//! per-project `.strudel/` provisioning artifacts. `strudel login status`
+//! `crumble status` prints the environment, global config, the Apple ID
+//! sessions stored under `~/.local/share/crumble/accounts/`, and the
+//! per-project `.crumble/` provisioning artifacts. `crumble login status`
 //! prints just the Apple ID session block.
 
 use std::ffi::OsString;
@@ -28,9 +28,9 @@ use crate::config::{
 use crate::devices::{
     DeviceSet, PortalEntry, print_device_header, print_registration, print_untracked,
 };
-use crate::paths::{Paths, StrudelData};
+use crate::paths::{CrumbleData, Paths};
 
-/// `strudel status`: print the environment, global config, Apple ID session,
+/// `crumble status`: print the environment, global config, Apple ID session,
 /// and per-project provisioning state. `config_path`/`target` mirror the other
 /// commands; the project section is best-effort and omitted when no config
 /// loads.
@@ -48,7 +48,7 @@ pub fn run(config_path: &Path, target: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// `strudel login status`: print just the Apple ID session block (no global
+/// `crumble login status`: print just the Apple ID session block (no global
 /// config or project state). No project is loaded here, so the sign-in hint
 /// stays generic.
 pub fn login_status() -> Result<()> {
@@ -68,7 +68,7 @@ fn is_free_provisioning_target(cfg: &ResolvedConfig) -> bool {
 /// themselves.
 fn environment_section() {
     header("Environment", None);
-    field("strudel version", env!("CARGO_PKG_VERSION").to_string());
+    field("crumble version", env!("CARGO_PKG_VERSION").to_string());
     field("swift", tool_version("swift", &["--version"]));
     field("xcodebuild", tool_version("xcodebuild", &["-version"]));
 }
@@ -84,11 +84,11 @@ fn tool_version(cmd: &str, args: &[&str]) -> String {
         .unwrap_or_else(|| dim("not found"))
 }
 
-/// `strudel profile` (no subcommand): print the current provisioning-profile
+/// `crumble profile` (no subcommand): print the current provisioning-profile
 /// status for each selected target, without fetching or refreshing anything.
 pub fn profile_info(config_path: &Path, target: Option<&str>) -> Result<()> {
     let project = load_config(config_path)?;
-    let accounts = StrudelData::locate()
+    let accounts = CrumbleData::locate()
         .ok()
         .and_then(|d| accounts::list(&d).ok())
         .unwrap_or_default();
@@ -130,7 +130,7 @@ fn extensions_block(cfg: &ResolvedConfig) {
             // provisioning backend.
             (None, true) => (
                 Paths::new(cfg)
-                    .strudel_dir
+                    .crumble_dir
                     .join(format!("{}.mobileprovision", ext.bundle_id)),
                 "cached",
             ),
@@ -172,7 +172,7 @@ fn extensions_block(cfg: &ResolvedConfig) {
     }
 }
 
-/// List the macOS devices tracked in `.strudel/devices.toml`, with their
+/// List the macOS devices tracked in `.crumble/devices.toml`, with their
 /// portal registration. These are the devices of a macOS development
 /// profile. Nothing is detected locally. If `all` is set, also list portal
 /// devices that are not tracked.
@@ -204,7 +204,7 @@ fn macos_devices_list(
         },
     };
     if set.device.is_empty() {
-        cprintln!("{pad}<dim>None tracked. Run `strudel devices add`.</dim>");
+        cprintln!("{pad}<dim>None tracked. Run `crumble devices add`.</dim>");
     }
     for (i, d) in set.device.iter().enumerate() {
         if i > 0 {
@@ -232,7 +232,7 @@ fn macos_devices_list(
     Ok(())
 }
 
-/// List the iOS devices tracked in `.strudel/devices.toml`, with their portal
+/// List the iOS devices tracked in `.crumble/devices.toml`, with their portal
 /// registration. If `all` is set, also list connected devices and portal
 /// devices that are not tracked.
 fn ios_devices_list(
@@ -299,7 +299,7 @@ fn ios_devices_list(
         }
     }
     if set.device.is_empty() && (devices.is_empty() || !all) {
-        cprintln!("{pad}<dim>None. Run `strudel devices add`.</dim>");
+        cprintln!("{pad}<dim>None. Run `crumble devices add`.</dim>");
     }
     if let (true, Some(portal)) = (all, &portal) {
         print_untracked(portal, Platform::Ios, pad, |udid| {
@@ -327,8 +327,8 @@ fn account_label(cfg: &ResolvedConfig) -> String {
 /// Indent of device entries under a platform header.
 const DEVICE_PAD: &str = "  ";
 
-/// `strudel devices` (no subcommand): list devices by platform. Each
-/// platform lists the devices tracked in `.strudel/devices.toml`. If `all` is
+/// `crumble devices` (no subcommand): list devices by platform. Each
+/// platform lists the devices tracked in `.crumble/devices.toml`. If `all` is
 /// set, connected iOS devices and portal devices that are not tracked are
 /// listed too. The first selected target of a platform supplies the portal
 /// account. The underlying `devicectl` command is echoed only when `verbose`
@@ -387,7 +387,7 @@ fn global_config_section() -> Result<()> {
     header("Global config", Some(&path));
     if !path.exists() {
         cprintln!(
-            "  <dim>not found (using defaults; run `strudel config global edit` to create)</dim>"
+            "  <dim>not found (using defaults; run `crumble config global edit` to create)</dim>"
         );
         return Ok(());
     }
@@ -403,9 +403,9 @@ fn global_config_section() -> Result<()> {
 
 /// `uses_free_provisioning` is `Some(bool)` when the caller could load the
 /// project and check whether any target has `[provisioning] backend = "free"`;
-/// `None` when there's no project context (e.g. `strudel login status`).
+/// `None` when there's no project context (e.g. `crumble login status`).
 fn apple_id_section(uses_free_provisioning: Option<bool>) -> Result<Vec<Account>> {
-    let data = StrudelData::locate()?;
+    let data = CrumbleData::locate()?;
     header("Apple ID sessions", Some(data.accounts_dir.as_path()));
 
     let accounts = accounts::list(&data)?;
@@ -419,7 +419,7 @@ fn apple_id_section(uses_free_provisioning: Option<bool>) -> Result<Vec<Account>
                  provisioning)</dim>"
             ),
             _ => cprintln!(
-                "  <yellow>○ not signed in</yellow> <dim>(run `strudel login` for free \
+                "  <yellow>○ not signed in</yellow> <dim>(run `crumble login` for free \
                  provisioning; not required if a target uses `app_store_connect` \
                  provisioning instead)</dim>"
             ),
@@ -499,10 +499,10 @@ fn project_section(config_path: &Path, target: Option<&str>, accounts: &[Account
     let project = match load_config(config_path) {
         Ok(p) => p,
         Err(_) => {
-            // No usable strudel.toml here; the login state above is still
+            // No usable crumble.toml here; the login state above is still
             // meaningful, so this is not an error.
             header("Project", Some(config_path));
-            cprintln!("  <dim>no strudel.toml found in this directory</dim>");
+            cprintln!("  <dim>no crumble.toml found in this directory</dim>");
             return;
         },
     };
@@ -545,9 +545,9 @@ fn target_block(cfg: &ResolvedConfig, accounts: &[Account]) {
 }
 
 /// Print the signing identity a macOS target will use, noting when it wasn't
-/// set in this project's strudel.toml (i.e. inherited from the global
+/// set in this project's crumble.toml (i.e. inherited from the global
 /// config, read from `APPLE_SIGNING_IDENTITY`, or derived from an imported
-/// `APPLE_CERTIFICATE`) so `strudel status` doesn't look like it's pinned
+/// `APPLE_CERTIFICATE`) so `crumble status` doesn't look like it's pinned
 /// locally when it isn't. Matches the selection in `builder::macos::sign`.
 fn macos_sign_identity_field(cfg: &ResolvedConfig) {
     if cfg.sign_identity.source == ValueSource::Certificate {
@@ -564,9 +564,9 @@ fn macos_sign_identity_field(cfg: &ResolvedConfig) {
     );
 }
 
-/// Print the signing identity strudel will use for an iOS target, matching the
+/// Print the signing identity crumble will use for an iOS target, matching the
 /// selection in `builder::ios::device`. Free provisioning always signs with the
-/// certificate strudel mints, ignoring any configured `sign_identity`.
+/// certificate crumble mints, ignoring any configured `sign_identity`.
 fn ios_sign_identity_field(cfg: &ResolvedConfig, ios: &ResolvedIosSection) {
     if matches!(ios.provisioning, IosProvisioningBackend::Free) {
         field2(
@@ -629,7 +629,7 @@ fn api_credentials_block(cfg: &ResolvedConfig) {
 
 /// Annotate a resolved value with where it came from, when that isn't
 /// obvious from the value itself (i.e. it wasn't set in this project's
-/// strudel.toml).
+/// crumble.toml).
 fn with_source(value: String, source: ValueSource, env_key: &str) -> String {
     match source.describe(env_key) {
         Some(desc) => format!("{value}  {}", dim(&format!("({desc})"))),
@@ -677,7 +677,7 @@ fn macos_profile_block(cfg: &ResolvedConfig) {
     }
 }
 
-/// What a profile is checked against in `strudel profile`. Matches the
+/// What a profile is checked against in `crumble profile`. Matches the
 /// checks a build makes.
 struct ProfileCheck {
     platform: Platform,
@@ -686,7 +686,7 @@ struct ProfileCheck {
     udids: Vec<String>,
     capabilities: Vec<&'static CapabilityDef>,
     entitlements: Option<serde_json::Value>,
-    /// Profile is pinned in the config. Otherwise strudel manages it.
+    /// Profile is pinned in the config. Otherwise crumble manages it.
     pinned: bool,
 }
 
@@ -810,8 +810,8 @@ fn print_profile_check(dict: &plist::Dictionary, check: &ProfileCheck) {
 }
 
 /// Print provisioning backend, cached profile, and tracked-device info for
-/// one iOS target. Shared by `strudel login status` (as part of the full
-/// project dump) and `strudel profile` (on its own), so the two commands
+/// one iOS target. Shared by `crumble login status` (as part of the full
+/// project dump) and `crumble profile` (on its own), so the two commands
 /// don't drift out of sync.
 fn ios_provisioning_block(cfg: &ResolvedConfig, ios: &ResolvedIosSection, accounts: &[Account]) {
     let backend = match ios.provisioning {
@@ -927,7 +927,7 @@ fn device_lines(paths: &Paths) {
         Err(_) => return,
     };
     if set.device.is_empty() {
-        field2("tracked devices", dim("none (run `strudel devices add`)"));
+        field2("tracked devices", dim("none (run `crumble devices add`)"));
         return;
     }
     field2(
@@ -1190,10 +1190,10 @@ mod tests {
     fn shorten_replaces_home() {
         assert_eq!(
             shorten_under(
-                Path::new("/Users/tester/.config/strudel/config.toml"),
+                Path::new("/Users/tester/.config/crumble/config.toml"),
                 home()
             ),
-            "~/.config/strudel/config.toml"
+            "~/.config/crumble/config.toml"
         );
     }
 

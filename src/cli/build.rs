@@ -72,7 +72,7 @@ impl BuildCmd {
                 .collect();
             let qualifier = if self.install { " macOS" } else { "" };
             anyhow::bail!(
-                "Multiple targets; select one with `strudel build <target>`. Available{} targets: {}",
+                "Multiple targets; select one with `crumble build <target>`. Available{} targets: {}",
                 qualifier,
                 ids.join(", ")
             );

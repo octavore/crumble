@@ -58,10 +58,10 @@ pub struct ExtensionSection {
     /// `.appex` directory name and `CFBundleName` / `CFBundleDisplayName`.
     pub name: Option<String>,
 
-    /// JSON describing extra `Info.plist` keys for the extension. strudel
+    /// JSON describing extra `Info.plist` keys for the extension. crumble
     /// always injects `CFBundle*` identity keys on top of this. An
-    /// `NSExtension` object here is merged with the kind-specific dict strudel
-    /// generates: strudel owns `NSExtensionPointIdentifier` and
+    /// `NSExtension` object here is merged with the kind-specific dict crumble
+    /// generates: crumble owns `NSExtensionPointIdentifier` and
     /// `NSExtensionPrincipalClass`, any other subkeys pass through. Optional;
     /// defaults to an empty object.
     pub info_json_path: Option<PathBuf>,
@@ -91,7 +91,7 @@ pub struct ExtensionSection {
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub struct ExtensionProvisioning {
     /// Provisioning profile to embed as the extension's own profile. A path,
-    /// or `"auto"` to have strudel create and cache one for the extension
+    /// or `"auto"` to have crumble create and cache one for the extension
     /// bundle ID. Extensions are sandboxed independently, so a capability
     /// enforced against a profile needs one issued for this bundle ID. The
     /// host profile does not cover it.

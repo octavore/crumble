@@ -40,15 +40,15 @@ jobs:
       - name: Package
         id: package
         run: |
-          ARCHIVE="strudel-${GITHUB_REF_NAME}-aarch64-apple-darwin.tar.gz"
+          ARCHIVE="crumble-${GITHUB_REF_NAME}-aarch64-apple-darwin.tar.gz"
 
-          tar -czf "$ARCHIVE" -C target/aarch64-apple-darwin/release strudel
+          tar -czf "$ARCHIVE" -C target/aarch64-apple-darwin/release crumble
 
           echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
 
       # see homebrew.yml for updating the Homebrew formula on draft publish.
       # tags with a "-" suffix (e.g. v1.2.4-beta.1) are marked pre-release,
-      # which routes the formula update to strudel-beta instead of strudel.
+      # which routes the formula update to crumble-beta instead of crumble.
       - name: Create draft release
         uses: softprops/action-gh-release@v3
         with:
