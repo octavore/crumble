@@ -10,7 +10,7 @@ use std::time::SystemTime;
 
 use anyhow::Result;
 use appleid::Session;
-use clml::{cformat, cprintln};
+use clml::{cformat_auto, cprintln};
 
 use crate::apple::accounts::{self, Account};
 use crate::apple::appstore::AppStoreClient;
@@ -146,7 +146,7 @@ fn extensions_block(cfg: &ResolvedConfig) {
         if !path.exists() {
             subfield(
                 "profile",
-                cformat!(
+                cformat_auto!(
                     "{} <red>(missing)</red>  {}",
                     shorten(path),
                     dim(&format!("({mode})"))
@@ -474,7 +474,7 @@ fn account_lines(session: &Session) {
             for (team, devices) in teams {
                 field2(
                     "team",
-                    cformat!("{} <dim>({})</dim> [{}]", team.name, team.id, team.status),
+                    cformat_auto!("{} <dim>({})</dim> [{}]", team.name, team.id, team.status),
                 );
                 if devices.is_empty() {
                     subfield("devices", dim("none registered on the portal"));
@@ -658,7 +658,7 @@ fn macos_profile_block(cfg: &ResolvedConfig) {
     if !path.exists() {
         field2(
             "provisioning profile",
-            cformat!(
+            cformat_auto!(
                 "{} <red>(missing)</red>  {}",
                 shorten(path),
                 dim(&format!("({mode})"))
@@ -752,9 +752,9 @@ fn print_profile_check(dict: &plist::Dictionary, check: &ProfileCheck) {
             .iter()
             .map(|c| {
                 if missing.iter().any(|m| m.name == c.name) {
-                    cformat!("<red>✘ {}</red>", c.name)
+                    cformat_auto!("<red>✘ {}</red>", c.name)
                 } else {
-                    cformat!("<green>✔ {}</green>", c.name)
+                    cformat_auto!("<green>✔ {}</green>", c.name)
                 }
             })
             .collect();
@@ -783,24 +783,27 @@ fn print_profile_check(dict: &plist::Dictionary, check: &ProfileCheck) {
         };
         let findings = check_pinned_dict(dict, &expect, now);
         if findings.is_empty() {
-            subfield("status", cformat!("<green>ok</green>"));
+            subfield("status", cformat_auto!("<green>ok</green>"));
         }
         for finding in findings {
             match finding.severity {
-                Severity::Error => subfield("error", cformat!("<red>{}</red>", finding.message)),
-                Severity::Warning => {
-                    subfield("warning", cformat!("<yellow>{}</yellow>", finding.message))
+                Severity::Error => {
+                    subfield("error", cformat_auto!("<red>{}</red>", finding.message))
                 },
+                Severity::Warning => subfield(
+                    "warning",
+                    cformat_auto!("<yellow>{}</yellow>", finding.message),
+                ),
             }
         }
     } else {
         let problems = profile_problems(dict, &profile, now);
         if problems.is_empty() {
-            subfield("status", cformat!("<green>current</green>"));
+            subfield("status", cformat_auto!("<green>current</green>"));
         } else {
             subfield(
                 "status",
-                cformat!(
+                cformat_auto!(
                     "<yellow>stale: {}</yellow> <dim>(replaced on next fetch)</dim>",
                     StaleReason::Problems(problems)
                 ),
@@ -906,7 +909,10 @@ fn print_owner_check(dict: &plist::Dictionary, expected: &str) {
         .collect();
 
     if emails.iter().any(|e| e.eq_ignore_ascii_case(expected)) {
-        subfield("owner", cformat!("<green>{}</green>", emails.join(", ")));
+        subfield(
+            "owner",
+            cformat_auto!("<green>{}</green>", emails.join(", ")),
+        );
     } else if emails.is_empty() {
         subfield(
             "owner",
@@ -939,7 +945,7 @@ fn device_lines(paths: &Paths) {
         ),
     );
     for d in &set.device {
-        subfield("-", cformat!("{} <dim>({})</dim>", d.name, d.udid));
+        subfield("-", cformat_auto!("{} <dim>({})</dim>", d.name, d.udid));
     }
 }
 
@@ -1038,7 +1044,7 @@ fn describe_cert(cert_der: &Path) -> String {
     if !cert_der.exists() {
         return dim("not cached");
     }
-    let mut parts = vec![cformat!("<green>cached</green>")];
+    let mut parts = vec![cformat_auto!("<green>cached</green>")];
     // "notAfter=Jul  5 12:00:00 2027 GMT" -> keep the value.
     if let Some(end) = openssl_field(cert_der, "-enddate")
         && let Some(v) = end.split_once('=').map(|(_, v)| v.trim())
@@ -1080,18 +1086,18 @@ fn format_expiry(exp: plist::Date) -> String {
         Ok(d) => {
             let days = d.as_secs() / 86_400;
             if days <= EXPIRY_WARNING_DAYS {
-                cformat!("<yellow>in {days} day(s)</yellow>")
+                cformat_auto!("<yellow>in {days} day(s)</yellow>")
             } else {
                 format!("in {days} day(s)")
             }
         },
-        Err(_) => cformat!("<red>expired</red>"),
+        Err(_) => cformat_auto!("<red>expired</red>"),
     }
 }
 
 fn present(path: &Path) -> String {
     if path.exists() {
-        cformat!("<green>present</green> <dim>({})</dim>", shorten(path))
+        cformat_auto!("<green>present</green> <dim>({})</dim>", shorten(path))
     } else {
         dim("absent")
     }
@@ -1129,7 +1135,7 @@ fn mask_opt(v: &Option<String>) -> String {
 }
 
 fn dim(v: &str) -> String {
-    cformat!("<dim>{}</dim>", v)
+    cformat_auto!("<dim>{}</dim>", v)
 }
 
 /// Shorten a path by replacing the home-directory prefix with `~`.

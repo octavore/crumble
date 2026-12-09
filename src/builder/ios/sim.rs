@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
-use clml::{cformat, cprintln};
+use clml::{cformat_auto, cprintln};
 use serde::Deserialize;
 
 use crate::builder::ios::IosTarget;
@@ -37,7 +37,7 @@ impl IosBuilder {
     /// triple. No signing, install, or launch. See `run --sim` for that.
     pub fn build(&self) -> Result<()> {
         let app_bundle = self.build_sim_bundle()?;
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "\n<green>Done! App bundle:</green>\n<cyan>{}</cyan>",
             app_bundle.display()
         ));

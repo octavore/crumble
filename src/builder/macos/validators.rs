@@ -4,7 +4,7 @@ use std::process::Command;
 use std::time::SystemTime;
 
 use anyhow::{Context, Result, bail};
-use clml::{cformat, cprintln};
+use clml::{cformat_auto, cprintln};
 use serde_json::Value;
 
 use crate::builder::MacosBuilder;
@@ -93,7 +93,7 @@ impl MacosBuilder {
         };
 
         if let Some(hash) = identity_in(&["find-identity", "-v", "-p", "codesigning"])? {
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "<green>✔</green> Signing identity found: {identity} <dim>({hash})</dim>"
             ));
             Ok(false)
@@ -217,12 +217,12 @@ impl MacosBuilder {
         }
 
         let summary = ProfileSummary::of(dict);
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "<green>✔</green> Profile validated: {} <dim>({})</dim>",
             summary.name,
             profile_path.display()
         ));
-        self.note(cformat!("  <dim>{}</dim>", summary.details));
+        self.note(cformat_auto!("  <dim>{}</dim>", summary.details));
         Ok(profile)
     }
 

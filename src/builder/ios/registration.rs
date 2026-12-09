@@ -1,7 +1,7 @@
 use std::io::{self, Write};
 
 use anyhow::{Context, Result, bail};
-use clml::{cformat, cprintln};
+use clml::{cformat_auto, cprintln};
 use serde::Deserialize;
 
 use crate::apple::appstore::{AppStoreClient, api_status};
@@ -108,22 +108,22 @@ impl DeviceInfo {
         print_device_header(&self.name, self.model.as_deref(), &self.udid, pad);
 
         let connection = if self.is_connected() {
-            cformat!("<green>Connected</green>")
+            cformat_auto!("<green>Connected</green>")
         } else {
-            cformat!("<dim>Not connected</dim>")
+            cformat_auto!("<dim>Not connected</dim>")
         };
         let pairing = if self.is_paired() {
-            cformat!("<green>paired</green>")
+            cformat_auto!("<green>paired</green>")
         } else {
-            cformat!(
+            cformat_auto!(
                 "<yellow>{}</yellow>",
                 self.pairing_state.as_deref().unwrap_or("pairing unknown")
             )
         };
         let dev_mode = if self.developer_mode_enabled() {
-            cformat!("<green>developer mode on</green>")
+            cformat_auto!("<green>developer mode on</green>")
         } else {
-            cformat!("<yellow>developer mode off</yellow>")
+            cformat_auto!("<yellow>developer mode off</yellow>")
         };
         cprintln!("{pad}  {connection}, {pairing}, {dev_mode}");
         print_registration(registered, tracked, account, pad);
@@ -424,7 +424,7 @@ impl IosBuilder {
         // install step surfaces a clear error later.
         if device_set.device.len() == 1 {
             let d = &device_set.device[0];
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "<green>✔</green> Using registered device: {}",
                 d.name
             ));
@@ -442,7 +442,7 @@ impl IosBuilder {
 
         // Hint about connected devices that aren't tracked rather than failing.
         for (udid, name) in &unregistered {
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "<dim>Skipping untracked device {name} ({udid}). Run \
                  `crumble devices add` to add it.</dim>"
             ));
@@ -450,7 +450,7 @@ impl IosBuilder {
 
         match resolution {
             DeviceResolution::Single { udid, name } => {
-                self.note(cformat!("<green>✔</green> Found device: {name}"));
+                self.note(cformat_auto!("<green>✔</green> Found device: {name}"));
                 Ok(vec![udid])
             },
             DeviceResolution::Prompt(registered) => {

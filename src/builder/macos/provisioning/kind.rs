@@ -4,7 +4,7 @@
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
-use clml::cformat;
+use clml::cformat_auto;
 
 use super::ManagedProfile;
 use crate::apple::appstore::{AppStoreClient, PortalDevice};
@@ -120,7 +120,7 @@ impl MacosBuilder {
             return Ok(profiles);
         };
         let kind = MacosProfileKind::from_identity_name(&identity)?;
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "<green>✔</green> Profile type: {} <dim>({identity})</dim>",
             kind.profile_type()
         ));

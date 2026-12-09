@@ -2,7 +2,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use clml::{cformat, cformatdoc, cprintln};
+use clml::{cformat_auto, cformatdoc_auto, cprintln};
 
 use crate::apple::provisioning::{self, ensure_keychain_ready};
 use crate::builder::ios::IosTarget;
@@ -141,13 +141,13 @@ impl IosBuilder {
         }
 
         if self.dry_run {
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "\n<dim>[dry-run]</dim> Would install and launch the app on {} device(s).",
                 target_udids.len()
             ));
             return Ok(());
         }
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "\n<green>Done!</green> App installed and launched on {} device(s).",
             target_udids.len()
         ));
@@ -173,7 +173,7 @@ impl IosBuilder {
     ) -> Result<()> {
         if self.dry_run {
             for appex in appexes {
-                self.echo(cformatdoc! {"
+                self.echo(cformatdoc_auto! {"
                     <dim>[dry-run]</dim> security cms -D -i {} | extract Entitlements
                     <dim>[dry-run]</dim> codesign --force --sign {identity} --entitlements \
                     appex-entitlements.plist --generate-entitlement-der {}",
@@ -181,7 +181,7 @@ impl IosBuilder {
                     appex.dir.display()
                 });
             }
-            self.echo(cformatdoc! {"
+            self.echo(cformatdoc_auto! {"
                 <dim>[dry-run]</dim> security cms -D -i {} | extract Entitlements
                 <dim>[dry-run]</dim> codesign --force --sign {identity} --entitlements \
                 ios-device-entitlements.plist --generate-entitlement-der {}",
@@ -300,7 +300,7 @@ impl IosBuilder {
             "Run: crumble profile fetch --force",
         )?;
         if authorized == Some(true) {
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "<green>✔</green> Certificate is authorized by the profile of {}",
                 bundle_name(bundle)
             ));
@@ -339,13 +339,13 @@ impl IosBuilder {
             .as_dictionary()
             .context("Provisioning profile is not a dictionary")?;
         let summary = ProfileSummary::of(dict);
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "<green>✔</green> Embedded profile in {}: {} <dim>({})</dim>",
             bundle_name(bundle),
             summary.name,
             profile_path.display()
         ));
-        self.note(cformat!("  <dim>{}</dim>", summary.details));
+        self.note(cformat_auto!("  <dim>{}</dim>", summary.details));
         Ok(())
     }
 
@@ -368,7 +368,7 @@ impl IosBuilder {
                 );
             }
             let hash = parse_identity_line(line).map_or("", |(hash, _)| hash);
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "<green>✔</green> Signing identity found: {cert_name} <dim>({hash})</dim>"
             ));
             return Ok(());

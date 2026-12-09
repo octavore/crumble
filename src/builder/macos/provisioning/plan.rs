@@ -1,7 +1,7 @@
 //! Confirmation text for the App Store Connect changes on one macOS bundle
 //! ID.
 
-use clml::cformat;
+use clml::cformat_auto;
 
 use super::ManagedBy;
 use super::capabilities::Target;
@@ -119,56 +119,56 @@ impl ProvisioningPlan {
 
     /// Text for the confirmation prompt.
     pub fn render(&self) -> String {
-        let mut lines = vec![cformat!("Bundle ID <bold>{}</bold>:", self.bundle_id)];
+        let mut lines = vec![cformat_auto!("Bundle ID <bold>{}</bold>:", self.bundle_id)];
         if self.register_bundle_id {
-            lines.push(cformat!("  <green>-</green> Register the bundle ID."));
+            lines.push(cformat_auto!("  <green>-</green> Register the bundle ID."));
         }
         if !self.capabilities_to_enable.is_empty() {
             let names: Vec<&str> = self.capabilities_to_enable.iter().map(|c| c.name).collect();
-            lines.push(cformat!(
+            lines.push(cformat_auto!(
                 "  <green>-</green> Enable capabilities: <cyan>{}</cyan>.",
                 names.join(", ")
             ));
         }
         if let Some(profile_type) = self.profile_type {
             let kind = self.profile_kind.unwrap_or(MacosProfileKind::DeveloperId);
-            lines.push(cformat!(
+            lines.push(cformat_auto!(
                 "  <green>-</green> Create a {} provisioning profile \
                  (<cyan>{profile_type}</cyan>) and cache it locally.",
                 kind.description()
             ));
             if kind.needs_devices() {
-                lines.push(cformat!(
+                lines.push(cformat_auto!(
                     "    Devices, from .crumble/devices.toml: <cyan>{}</cyan>.",
                     self.devices.join(", ")
                 ));
             }
-            lines.push(cformat!(
+            lines.push(cformat_auto!(
                 "    <dim>The signing identity decides the type. A name starting with {} uses \
                  {profile_type}.</dim>",
                 kind.identity_prefixes()
             ));
             if !self.missing_entitlements.is_empty() {
-                lines.push(cformat!(
+                lines.push(cformat_auto!(
                     "    <yellow>The current profile lacks {}.</yellow>",
                     self.missing_entitlements.join(", ")
                 ));
             }
         }
         if !self.has_portal_changes() {
-            lines.push(cformat!(
+            lines.push(cformat_auto!(
                 "  <dim>The bundle ID is registered and has every required capability \
                  enabled.</dim>"
             ));
         }
         if let Some(reason) = &self.opt_in_reason {
-            lines.push(cformat!(
+            lines.push(cformat_auto!(
                 "  <dim>The profile is managed because {reason}.</dim>"
             ));
         }
         if !self.capabilities.is_empty() {
             let names: Vec<&str> = self.capabilities.iter().map(|c| c.name).collect();
-            lines.push(cformat!(
+            lines.push(cformat_auto!(
                 "  <dim>Required capabilities, from {}: {}.</dim>",
                 self.config_location,
                 names.join(", ")
@@ -181,13 +181,15 @@ impl ProvisioningPlan {
             .iter()
             .partition(|id| id.capability == ICLOUD_CAPABILITY);
         if !manual.is_empty() {
-            lines.push(cformat!("<bold>Assign identifiers on the portal:</bold>"));
+            lines.push(cformat_auto!(
+                "<bold>Assign identifiers on the portal:</bold>"
+            ));
             lines.push(format!(
                 "  1. Open {IDENTIFIERS_URL} and select {}.",
                 self.bundle_id
             ));
             for (i, id) in manual.iter().enumerate() {
-                lines.push(cformat!(
+                lines.push(cformat_auto!(
                     "  {}. Configure <cyan>{}</cyan> with {}.",
                     i + 2,
                     id.capability,
@@ -196,14 +198,14 @@ impl ProvisioningPlan {
             }
         }
         for id in icloud {
-            lines.push(cformat!(
+            lines.push(cformat_auto!(
                 "<bold>Link iCloud containers:</bold> list {} in `containers` in \
                  `[provisioning]`, then run `crumble icloud-containers link`.",
                 id.values.join(", ")
             ));
         }
         for note in self.verification_notes() {
-            lines.push(cformat!("<yellow>Note:</yellow> {note}"));
+            lines.push(cformat_auto!("<yellow>Note:</yellow> {note}"));
         }
         lines.join("\n")
     }

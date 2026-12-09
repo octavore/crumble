@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use anyhow::{Context, Result};
-use clml::cformat;
+use clml::cformat_auto;
 use sha2::{Digest, Sha256};
 
 use crate::builder::BuilderCore;
@@ -129,7 +129,10 @@ impl BuilderCore {
     pub(super) fn clean_icon_cache(&self) -> Result<()> {
         let root = self.icon_cache_root();
         let prefix = if self.dry_run { "[dry-run] " } else { "" };
-        self.echo(cformat!("<dim>{prefix}rm -rf {}</dim>", root.display()));
+        self.echo(cformat_auto!(
+            "<dim>{prefix}rm -rf {}</dim>",
+            root.display()
+        ));
         if !self.dry_run && root.exists() {
             fs::remove_dir_all(&root)
                 .with_context(|| format!("failed to remove {}", root.display()))?;

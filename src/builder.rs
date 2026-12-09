@@ -33,7 +33,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 pub(crate) use bundle::{is_framework, resolve_build_artifact};
-use clml::{cformat, cprintln};
+use clml::{cformat_auto, cprintln};
 use indoc::formatdoc;
 pub(crate) use macos::current_mac;
 pub(crate) use profile::decode_profile;
@@ -153,7 +153,7 @@ impl BuilderCore {
 
     /// Print a dim command/filesystem echo line (e.g. a dry-run "rm -rf ..."),
     /// unless suppressed by `--no-echo` or `--quiet`. Build the (optionally
-    /// colored) message with `clml::cformat!`.
+    /// colored) message with `clml::cformat_auto!`.
     pub(crate) fn echo(&self, msg: impl AsRef<str>) {
         if !self.echo_suppressed() {
             cprintln!("{}", msg.as_ref());
@@ -193,7 +193,7 @@ impl BuilderCore {
         let device_flag = device
             .map(|udid| format!(" --device {udid}"))
             .unwrap_or_default();
-        cformat!(
+        cformat_auto!(
             "<dim>To view logs:</dim> <cyan>log stream{device_flag} --predicate '{predicate}' --level debug</cyan>"
         )
     }
@@ -257,7 +257,7 @@ impl BuilderCore {
 
         self.step("Cleaning crumble output...");
         let prefix = if self.dry_run { "[dry-run] " } else { "" };
-        self.echo(cformat!(
+        self.echo(cformat_auto!(
             "<dim>{prefix}rm -rf {}</dim>",
             build_dir.display()
         ));
@@ -272,7 +272,7 @@ impl BuilderCore {
         self.sh
             .run(&["swift", "package", "clean", "--package-path", source])?;
 
-        self.note(cformat!("\n<green>Done!</green>"));
+        self.note(cformat_auto!("\n<green>Done!</green>"));
         Ok(())
     }
 }
@@ -353,7 +353,7 @@ impl MacosBuilder {
         let app_bundle = self.assemble_bundle(&host_binary, &bin_dir)?;
         self.embed_libraries(&app_bundle, &bin_dir)?;
         self.assemble_extensions(&bin_dir)?;
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "\n<green>Done! App bundle:</green>\n<cyan>{}</cyan>",
             app_bundle.display()
         ));
@@ -382,11 +382,11 @@ impl MacosBuilder {
         let adhoc = self.sign()?;
 
         let status = if self.dry_run {
-            cformat!("<dim>[dry-run]</dim> Dry run complete. Signed app bundle would be at:")
+            cformat_auto!("<dim>[dry-run]</dim> Dry run complete. Signed app bundle would be at:")
         } else {
             "Done! Signed app bundle:".to_string()
         };
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "\n{status}\n<cyan>{}</cyan>",
             app_bundle.display()
         ));
@@ -403,7 +403,7 @@ impl MacosBuilder {
         let dest = Path::new("/Applications").join(format!("{}.app", self.cfg.app_name));
 
         if self.dry_run {
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "\n<dim>[dry-run]</dim> rm -rf {}\n<dim>[dry-run]</dim> ditto {} {}",
                 dest.display(),
                 app_bundle.display(),
@@ -417,7 +417,7 @@ impl MacosBuilder {
                 .with_context(|| format!("Failed to remove existing {}", dest.display()))?;
         }
         self.copy_tree(app_bundle, &dest)?;
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "\n<green>Installed to</green> <cyan>{}</cyan>",
             dest.display()
         ));
@@ -441,7 +441,7 @@ impl MacosBuilder {
             }
         }
         self.copy_file(dmg, &dest)?;
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "\n<green>DMG copied to</green> <cyan>{}</cyan>",
             dest.display()
         ));
@@ -488,18 +488,18 @@ impl MacosBuilder {
             self.notarize()?;
         }
 
-        let app_bundle_path = cformat!("<cyan>{}</cyan>", app_bundle.display());
-        let dmg_path = cformat!("<cyan>{}</cyan>", self.paths.dmg.display());
+        let app_bundle_path = cformat_auto!("<cyan>{}</cyan>", app_bundle.display());
+        let dmg_path = cformat_auto!("<cyan>{}</cyan>", self.paths.dmg.display());
         let artifacts = formatdoc! {r#"
             App bundle: {app_bundle_path}
             DMG:        {dmg_path}
         "#};
         let status = if self.dry_run {
-            cformat!("<dim>[dry-run]</dim> Dry run complete. Artifacts would be at:")
+            cformat_auto!("<dim>[dry-run]</dim> Dry run complete. Artifacts would be at:")
         } else if self.skip_notarization {
-            cformat!("<green>Done!</green> DMG built (notarization skipped):")
+            cformat_auto!("<green>Done!</green> DMG built (notarization skipped):")
         } else {
-            cformat!("<green>Done!</green> Distribution artifacts:")
+            cformat_auto!("<green>Done!</green> Distribution artifacts:")
         };
         self.note(format!("\n{status}\n{artifacts}"));
         if self.dry_run && !self.skip_notarization {

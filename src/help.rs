@@ -1,5 +1,5 @@
 use clap::Command;
-use clml::{cformat, cformatdoc, cprintln};
+use clml::{cformat_auto, cformatdoc_auto, cprintln};
 
 use crate::apple::capabilities::{CAPABILITIES, Known};
 
@@ -140,7 +140,7 @@ fn print_help(text: &str) {
 }
 
 fn print_targets() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # Multiple targets (product x platform)
 
         A single `crumble.toml` can declare multiple build targets using `[[target]]`
@@ -262,7 +262,7 @@ fn print_targets() {
 }
 
 fn print_config() {
-    print_help(&cformatdoc! {r##"
+    print_help(&cformatdoc_auto! {r##"
         # crumble.toml reference
 
         Relative paths are resolved relative to the config file's directory.
@@ -432,7 +432,7 @@ fn print_config() {
 }
 
 fn print_signing() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # Code signing
 
         ## Configuring the signing identity
@@ -497,7 +497,7 @@ fn print_signing() {
 }
 
 fn print_notarize() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # Notarization
 
         Notarization is required for distributing a signed app outside the Mac App Store.
@@ -574,7 +574,7 @@ fn capabilities_table() -> String {
             if c.free_feature.value().is_some() {
                 markers.push('*');
             }
-            cformat!(
+            cformat_auto!(
                 "  {:<name_width$}  {}",
                 format!("{}{markers}", c.name),
                 c.entitlement_keys.join(", ")
@@ -594,7 +594,7 @@ fn capability_sources() -> String {
 }
 
 fn print_entitlements() {
-    print_help(&cformatdoc! {
+    print_help(&cformatdoc_auto! {
         r#"
         # Entitlements and provisioning profiles
 
@@ -850,7 +850,7 @@ fn print_entitlements() {
 }
 
 fn print_extensions() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # App extensions, system extensions, and XPC services
 
         App extensions (safari_web_extension, app_extension) are embedded as .appex bundles
@@ -1029,7 +1029,7 @@ fn print_extensions() {
 }
 
 fn print_ios_device() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # iOS device builds
 
         ## Provisioning backends
@@ -1138,7 +1138,7 @@ fn print_ios_device() {
 }
 
 fn print_dylibs() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # Embedding dynamic libraries and frameworks
 
         For C FFI dylibs, or .framework bundles (e.g. Sparkle, vendored as a SwiftPM
@@ -1204,7 +1204,7 @@ fn print_dylibs() {
 }
 
 fn print_copy() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # Copying arbitrary files into the bundle
 
         `[[build.copy]]` copies a file or directory, under its own file name, into a
@@ -1249,7 +1249,7 @@ fn print_copy() {
 }
 
 fn print_universal() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # Universal binaries
 
         To produce a universal (fat) binary that runs natively on both Apple Silicon
@@ -1279,7 +1279,7 @@ fn print_universal() {
 }
 
 fn print_global_config() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # Global config
 
         <blue>~/.config/crumble/config.toml</> stores machine-wide defaults shared across all
@@ -1325,7 +1325,7 @@ fn print_global_config() {
 }
 
 fn print_ci() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # CI/CD setup
 
         ## Required secrets
@@ -1402,7 +1402,7 @@ fn print_ci() {
 }
 
 fn print_ios_free_provisioning() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # Free Apple ID provisioning
 
         crumble can provision iOS device builds using any Apple ID. No paid Apple
@@ -1513,7 +1513,7 @@ fn print_ios_free_provisioning() {
 }
 
 fn print_ios_app() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # iOS app checklist
 
         Things that are easy to skip, don't fail the build, but are visibly wrong
@@ -1587,7 +1587,7 @@ fn print_ios_app() {
 }
 
 fn print_logs() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # Streaming app logs
 
         crumble does not capture the logs of a running app. macOS apps log through
@@ -1647,7 +1647,7 @@ fn print_logs() {
 }
 
 fn print_macos_app() {
-    print_help(&cformatdoc! {r#"
+    print_help(&cformatdoc_auto! {r#"
         # macOS app checklist
 
         Items that pass the build but look unpolished, or break

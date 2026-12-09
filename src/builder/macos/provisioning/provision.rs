@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 
 use anyhow::{Context, Result, bail};
-use clml::{cformat, cprintln};
+use clml::{cformat_auto, cprintln};
 
 use super::ManagedProfile;
 use super::capabilities::Target;
@@ -89,7 +89,7 @@ impl MacosBuilder {
         };
         if stale.is_empty() && enable_only.is_empty() {
             for p in profiles {
-                self.note(cformat!(
+                self.note(cformat_auto!(
                     "<green>✔</green> Profile is current: {}",
                     p.request.cache_path.display()
                 ));
@@ -136,7 +136,7 @@ impl MacosBuilder {
         let client = AppStoreClient::from_config(&self.cfg)?.show_progress(!self.echo_suppressed());
         let jobs = collect_jobs(&client, targets, &stale, &enable_only)?;
         if jobs.is_empty() {
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "<dim>All required capabilities are already enabled</dim>"
             ));
             return Ok(HashSet::new());
@@ -163,7 +163,7 @@ impl MacosBuilder {
 
     fn echo_dry_run(&self, profiles: &[ManagedProfile], enable_only: &[&Target]) {
         for p in profiles {
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> Would ensure a {} provisioning profile for {} ({})",
                 p.request
                     .macos_kind
@@ -175,7 +175,7 @@ impl MacosBuilder {
         }
         for t in enable_only {
             let names: Vec<&str> = t.required.caps.iter().map(|c| c.name).collect();
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> Would enable capabilities on App Store Connect for {}: {}",
                 t.label,
                 names.join(", ")
@@ -327,7 +327,7 @@ impl MacosBuilder {
                     ..request.clone()
                 };
                 request.provision_for(client, &bundle_ref, &cert_ids, &self.paths.crumble_dir)?;
-                self.note(cformat!(
+                self.note(cformat_auto!(
                     "<green>✔</green> Profile cached at {}",
                     request.cache_path.display()
                 ));

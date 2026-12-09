@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use clml::cformat;
+use clml::cformat_auto;
 use serde_json::{Value, json};
 
 use crate::builder::bundle::build_ns_extension;
@@ -157,7 +157,7 @@ impl MacosBuilder {
                 } else {
                     self.copy_file(&item.src, &dest)?;
                 }
-                self.note(cformat!(
+                self.note(cformat_auto!(
                     "<green>✔</green> {} <dim>-></dim> {}",
                     item.src.display(),
                     dest.strip_prefix(app_bundle).unwrap_or(&dest).display()
@@ -226,7 +226,7 @@ impl MacosBuilder {
             })?;
 
         if self.dry_run {
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> compile icon <blue>{}</blue> -> <blue>{}</blue> via actool",
                 icon_path.display(),
                 resources_dir.display()
@@ -308,7 +308,7 @@ impl MacosBuilder {
                     return self.copy_file(path, dest);
                 }
                 if self.dry_run {
-                    self.echo(cformat!(
+                    self.echo(cformat_auto!(
                         "<dim>[dry-run]</dim> convert icon <blue>{}</blue> -> <blue>{}</blue> (.icns)",
                         path.display(),
                         dest.display()
@@ -324,7 +324,7 @@ impl MacosBuilder {
                 src, icns: to_icns, ..
             } => {
                 if self.dry_run {
-                    self.echo(cformat!(
+                    self.echo(cformat_auto!(
                         "<dim>[dry-run]</dim> generate icon <blue>{}</blue> -> <blue>{}</blue>",
                         src.display(),
                         dest.display()

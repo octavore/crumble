@@ -28,7 +28,7 @@ mod provision;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
-use clml::cformat;
+use clml::cformat_auto;
 
 use self::capabilities::Target;
 use crate::builder::MacosBuilder;
@@ -100,7 +100,7 @@ impl MacosBuilder {
         };
         let profiles = self.apply_profile_kind(profiles)?;
         if profiles.is_empty() && self.enable_only_targets(&targets, &profiles).is_empty() {
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "<dim>No managed provisioning profiles for {}: `[provisioning] profile` isn't \
                  set to \"auto\", and no extension sets `provisioning.profile = \"auto\"`.</dim>",
                 self.cfg.app_name

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use std::{cmp, fs};
 
 use anyhow::{Context, Result, bail};
-use clml::{cformat, cprint, cprintln};
+use clml::{cformat_auto, cprint, cprintln};
 use serde::{Deserialize, Serialize};
 
 use crate::builder::MacosBuilder;
@@ -76,7 +76,7 @@ impl MacosBuilder {
         self.step("Waiting for notarization...");
 
         if self.dry_run {
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> Would poll notarytool info {uuid} until accepted"
             ));
             return self.finalize_notarization(pending, dmg_dest);
@@ -95,7 +95,7 @@ impl MacosBuilder {
 
             let apple_status = match status {
                 "Accepted" => {
-                    self.note(cformat!("\n  <green>Accepted!</green>"));
+                    self.note(cformat_auto!("\n  <green>Accepted!</green>"));
                     return self.finalize_notarization(pending, dmg_dest);
                 },
                 "Invalid" | "Rejected" => {
@@ -194,7 +194,7 @@ impl MacosBuilder {
             fs::rename(&pending.dmg, dmg_dest)?;
             fs::remove_dir_all(&pending.dir)?;
         } else {
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> mv {} {}\n<dim>[dry-run]</dim> rm -rf {}",
                 pending.dmg.display(),
                 dmg_dest.display(),
@@ -302,11 +302,11 @@ impl MacosBuilder {
         let auth_args = self.notary_auth_args()?;
 
         self.step("Resuming notarization...");
-        self.note(cformat!("  <dim>Submission ID: {uuid}</dim>"));
+        self.note(cformat_auto!("  <dim>Submission ID: {uuid}</dim>"));
 
         self.poll_notarization(&uuid, &pending, &dmg_dest, &auth_args)?;
 
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "\n<green>Done!</green> DMG: <cyan>{}</cyan>",
             dmg_dest.display()
         ));

@@ -3,7 +3,7 @@ use std::fmt::Display;
 use std::path::PathBuf;
 use std::process::Command;
 
-use clml::{cformat, cprintln};
+use clml::{cformat_auto, cprintln};
 use secrecy::{ExposeSecret, SecretString};
 
 use crate::shell::Shell;
@@ -121,8 +121,12 @@ impl Display for ShellCommand {
             .map(|arg| match arg {
                 ShellArg::Literal(s) => s.clone(),
                 ShellArg::Secret(_) => "<redacted>".into(),
-                ShellArg::SecretPair(s, _) => cformat!("<underline>{s} <<redacted>></underline>"),
-                ShellArg::Group(group) => cformat!("<underline>{}</underline>", group.join(" ")),
+                ShellArg::SecretPair(s, _) => {
+                    cformat_auto!("<underline>{s} <<redacted>></underline>")
+                },
+                ShellArg::Group(group) => {
+                    cformat_auto!("<underline>{}</underline>", group.join(" "))
+                },
             })
             .collect::<Vec<_>>()
             .join(" ");

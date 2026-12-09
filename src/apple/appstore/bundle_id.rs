@@ -1,5 +1,5 @@
 use anyhow::{Result, bail};
-use clml::cformat;
+use clml::cformat_auto;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -17,7 +17,7 @@ impl AppStoreClient {
             identifier: String,
         }
 
-        self.progress(cformat!(
+        self.progress(cformat_auto!(
             "<dim>Looking for bundle ID on App Store Connect: {bundle_id}</dim>"
         ));
         let path = format!("/v1/bundleIds?filter[identifier]={bundle_id}");
@@ -48,7 +48,7 @@ impl AppStoreClient {
             }
         });
 
-        self.progress(cformat!(
+        self.progress(cformat_auto!(
             "<dim>Bundle ID not found, creating on App Store Connect...</dim>"
         ));
         self.post_json::<_, SingleEnvelope<IdOnly>>("/v1/bundleIds", &body).map(|resp| resp.data.id).or_else(|e| {

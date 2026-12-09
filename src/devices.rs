@@ -2,7 +2,7 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use clml::{cformat, cprintln};
+use clml::{cformat_auto, cprintln};
 use serde::{Deserialize, Serialize};
 
 use crate::config::Platform;
@@ -54,9 +54,9 @@ pub fn print_device_header(name: &str, kind: Option<&str>, udid: &str, pad: &str
 /// a further indent.
 pub fn print_registration(registered: Option<bool>, tracked: bool, account: &str, pad: &str) {
     let tracked = if tracked {
-        cformat!("<green>tracked</green>")
+        cformat_auto!("<green>tracked</green>")
     } else {
-        cformat!("<yellow>untracked</yellow>")
+        cformat_auto!("<yellow>untracked</yellow>")
     };
     match registered {
         Some(true) => {

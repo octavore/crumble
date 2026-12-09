@@ -7,7 +7,7 @@ use std::fs;
 use anyhow::{Context, Result, bail};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as b64;
-use clml::{cformatdoc, cprintln};
+use clml::{cformatdoc_auto, cprintln};
 use secrecy::{ExposeSecret, SecretString};
 
 use crate::builder::MacosBuilder;
@@ -72,7 +72,7 @@ impl MacosBuilder {
         let kc_pw: SecretString = format!("crumble-{pid}").into();
 
         if self.dry_run {
-            self.echo(cformatdoc! {"
+            self.echo(cformatdoc_auto! {"
                 <dim>[dry-run]</dim> security create-keychain -p <<redacted>> {keychain}
                 <dim>[dry-run]</dim> decode $APPLE_CERTIFICATE ({} b64 chars) -> <<temp>>.p12
                 <dim>[dry-run]</dim> security import <<temp>>.p12 -P <<redacted>> -k {keychain}

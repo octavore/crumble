@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use anyhow::Result;
-use clml::cformat;
+use clml::cformat_auto;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -22,7 +22,7 @@ impl AppStoreClient {
             capability_type: String,
         }
 
-        self.progress(cformat!(
+        self.progress(cformat_auto!(
             "<dim>Checking enabled capabilities on bundle ID...</dim>"
         ));
         let list: ListEnvelope<Attrs<CapAttrs>> = self.get_json(&format!(
@@ -44,7 +44,7 @@ impl AppStoreClient {
         capability_type: CapabilityType,
     ) -> Result<()> {
         let cap_type = capability_type.as_str();
-        self.progress(cformat!(
+        self.progress(cformat_auto!(
             "<dim>Enabling capability {cap_type} on bundle ID...</dim>"
         ));
         let mut attributes = json!({"capabilityType": cap_type});

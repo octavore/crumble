@@ -1,5 +1,5 @@
 use anyhow::{Result, bail};
-use clml::cformat;
+use clml::cformat_auto;
 use serde::Deserialize;
 
 use super::client::AppStoreClient;
@@ -56,7 +56,7 @@ impl AppStoreClient {
             name: String,
         }
 
-        self.progress(cformat!(
+        self.progress(cformat_auto!(
             "<dim>Listing {certificate_type} certificates on App Store Connect...</dim>"
         ));
         let list: ListEnvelope<Resource<CertAttrs>> = self.get_json(&format!(

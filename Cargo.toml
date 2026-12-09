@@ -25,7 +25,7 @@ anyhow = "1"
 appleid = {package = "crumble-appleid", path = "crates/appleid", version = "0.9.0" }
 base64 = "0.23"
 clap = {version = "4", features = ["derive"]}
-clml = { version = "0.3", features = ["anstream", "doc"] }
+clml = { version = "0.4" }
 dmg = {package = "crumble-dmg", path = "crates/dmg", version = "0.9.0" }
 icon = {package = "crumble-icon", path = "crates/icon", version = "0.9.0" }
 image = {version = "0.25", default-features = false, features = ["png"]}

@@ -371,9 +371,9 @@ checksum = "c8d4a3bb8b1e0c1050499d1815f5ab16d04f0959b233085fb31653fbfc9d98f9"
 
 [[package]]
 name = "clml"
-version = "0.3.0"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6f57086086618f3b5f9893e6fd1413909bc886208c0584bb9f81642bc89df3aa"
+checksum = "a9eda01e02a5771fa1da7807ce4d4180c29389599526b818bf4fcd83d2ae6226"
 dependencies = [
  "anstream",
  "clml-proc-macro",
@@ -381,9 +381,9 @@ dependencies = [
 
 [[package]]
 name = "clml-proc-macro"
-version = "0.3.0"
+version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e262225193b371fdb8b1905ce107c86b0f1260b142b8bd64d15b25928994ded4"
+checksum = "8b2da0524d43588f4981f2822b5ac0d002ce4885ca76d72ac3fbd83cc67c1360"
 dependencies = [
  "nom",
  "proc-macro2",

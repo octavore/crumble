@@ -11,7 +11,7 @@ use std::io::{Cursor, Write as _};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use clml::{cformat, cprintln};
+use clml::{cformat_auto, cprintln};
 
 pub use self::checks::{ProfileExpectations, StaleReason, missing_capabilities, profile_problems};
 pub use self::pinned::{
@@ -300,7 +300,7 @@ impl BuilderCore {
     /// it can be committed and pinned. A dry run only reports the copy.
     pub(crate) fn copy_profiles(&self, profiles: &[&Path], out: &Path) -> Result<()> {
         if self.dry_run {
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> Would copy fetched profiles to {}",
                 out.display()
             ));
@@ -316,7 +316,10 @@ impl BuilderCore {
             std::fs::copy(profile, &dest).with_context(|| {
                 format!("Failed to copy {} to {}", profile.display(), dest.display())
             })?;
-            self.note(cformat!("<green>✔</green> Copied to {}", dest.display()));
+            self.note(cformat_auto!(
+                "<green>✔</green> Copied to {}",
+                dest.display()
+            ));
         }
         Ok(())
     }

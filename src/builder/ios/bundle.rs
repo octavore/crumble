@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use clml::cformat;
+use clml::cformat_auto;
 use serde_json::{Map, Value, json};
 
 use crate::builder::bundle::build_ns_extension;
@@ -338,7 +338,7 @@ impl IosBuilder {
         target: IosTarget,
     ) -> Result<Map<String, Value>> {
         if self.dry_run {
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> generate app icon and compile via actool"
             ));
             return Ok(Map::new());

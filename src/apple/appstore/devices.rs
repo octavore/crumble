@@ -1,5 +1,5 @@
 use anyhow::Result;
-use clml::cformat;
+use clml::cformat_auto;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -23,7 +23,7 @@ impl AppStoreClient {
 
     /// List registered devices of `platform` with ENABLED status.
     pub fn list_devices_on(&self, platform: Platform) -> Result<Vec<PortalDevice>> {
-        self.progress(cformat!(
+        self.progress(cformat_auto!(
             "<dim>Listing registered {} devices on App Store Connect...</dim>",
             platform.label()
         ));

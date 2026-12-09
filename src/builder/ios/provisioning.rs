@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Result, bail};
-use clml::{cformat, cformatdoc};
+use clml::{cformat_auto, cformatdoc_auto};
 
 use crate::apple::appstore::AppStoreClient;
 use crate::apple::capabilities::{CapabilityDef, RequiredCapabilities};
@@ -71,7 +71,7 @@ impl IosBuilder {
 
         for target in self.profile_targets() {
             if let Some(pinned) = &target.pinned {
-                self.note(cformat!(
+                self.note(cformat_auto!(
                     "<dim>{} ({}) uses a pinned profile: {}</dim>",
                     target.label,
                     target.bundle_id,
@@ -83,13 +83,13 @@ impl IosBuilder {
             let request = self.profile_request(&target, &udids, &caps);
 
             if !force && request.stale_reason(&self.cfg.team_id, None).is_none() {
-                self.note(cformat!(
+                self.note(cformat_auto!(
                     "<green>✔</green> Cached profile for {} is current: {}",
                     target.label,
                     target.cache_path.display()
                 ));
             } else if self.dry_run {
-                self.echo(cformatdoc! {"
+                self.echo(cformatdoc_auto! {"
                     <dim>[dry-run]</dim> Would fetch provisioning profile for {} via {}
                     <dim>[dry-run]</dim> Would write to {}",
                     target.bundle_id,
@@ -127,7 +127,7 @@ impl IosBuilder {
             if !self.dry_run {
                 self.check_configured_profile(target, p, &udid_refs, &required)?;
             }
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "<green>✔</green> Profile is pinned: {}",
                 p.display()
             ));
@@ -138,7 +138,7 @@ impl IosBuilder {
 
         let request = self.profile_request(target, &udid_refs, &required.caps);
         if !self.dry_run && request.stale_reason(&self.cfg.team_id, None).is_none() {
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "<green>✔</green> Profile is current: {}",
                 cached.display()
             ));
@@ -146,7 +146,7 @@ impl IosBuilder {
         }
 
         if self.dry_run {
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> Would auto-fetch provisioning profile for {} via {}",
                 target.bundle_id,
                 self.backend_label()
@@ -219,7 +219,7 @@ impl IosBuilder {
     ) -> Result<()> {
         let ios_settings = &self.ios;
         if matches!(ios_settings.provisioning, IosProvisioningBackend::Free) {
-            self.note(cformat!(
+            self.note(cformat_auto!(
                 "<dim>Using free provisioning (7-day profiles, max 3 devices, max 10 App IDs).</dim>"
             ));
             return provisioning::auto_fetch_profile(
@@ -246,7 +246,7 @@ impl IosBuilder {
 
         self.step("Finding development certificates...");
         let cert_ids = CertKind::Development.list(&client)?;
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "<dim>  Found {} development certificate(s)</dim>",
             cert_ids.len()
         ));
@@ -262,7 +262,7 @@ impl IosBuilder {
             target.bundle_id
         ));
         let bundle_id_ref = request.ensure_bundle_id(&client)?;
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "<dim>  Bundle ID: {} (portal ID: {})</dim>",
             target.bundle_id,
             bundle_id_ref
@@ -278,7 +278,7 @@ impl IosBuilder {
             request.name
         ));
         request.provision_for(&client, &bundle_id_ref, &cert_ids, &self.paths.crumble_dir)?;
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "<green>✔</green> Profile cached at {}",
             request.cache_path.display()
         ));
@@ -293,12 +293,12 @@ impl IosBuilder {
         client: &AppStoreClient,
         device_set: &DeviceSet,
     ) -> Result<Vec<String>> {
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "<dim>  Tracked devices: {}</dim>",
             device_set.device.len()
         ));
         let portal_devices = client.list_devices()?;
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "<dim>  Portal devices: {}</dim>",
             portal_devices.len()
         ));
@@ -307,7 +307,7 @@ impl IosBuilder {
         for tracked in &device_set.device {
             match portal_devices.iter().find(|d| d.udid == tracked.udid) {
                 Some(pd) => {
-                    self.note(cformat!(
+                    self.note(cformat_auto!(
                         "<dim>  Matched: {} ({})</dim>",
                         tracked.name,
                         tracked.udid

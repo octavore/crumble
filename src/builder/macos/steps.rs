@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
-use clml::cformat;
+use clml::cformat_auto;
 use dmg::DmgSpec;
 use serde_json::Value;
 
@@ -25,7 +25,7 @@ impl MacosBuilder {
 
         if self.dry_run {
             let build_dir = build_dir.display();
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> rm -rf {build_dir}\n<dim>[dry-run]</dim> mkdir -p {build_dir}"
             ));
             return Ok(());
@@ -110,7 +110,7 @@ impl MacosBuilder {
 
         if let Some(dmg_cfg) = &macos_settings.dmg {
             if self.dry_run {
-                self.echo(cformat!(
+                self.echo(cformat_auto!(
                     "<dim>[dry-run]</dim> hdiutil create -volname {:?} -format UDZO {}",
                     vol_name,
                     temp_dmg.display()
@@ -145,7 +145,7 @@ impl MacosBuilder {
             let staging_applications = staging.join("Applications");
 
             if self.dry_run {
-                self.echo(cformat!(
+                self.echo(cformat_auto!(
                     "<dim>[dry-run]</dim> rm -rf {staging_str}\n\
                      <dim>[dry-run]</dim> mkdir -p {staging_str}\n\
                      <dim>[dry-run]</dim> ln -s /Applications {}",
@@ -193,7 +193,7 @@ impl MacosBuilder {
         let temp_dmg_str = temp_dmg.to_str().unwrap();
 
         self.step("Submitting DMG for notarization...");
-        self.note(cformat!(
+        self.note(cformat_auto!(
             "<dim>Note: first-time notarization can take several hours. \
              Press Ctrl-C to stop: run `crumble release --resume` to continue later.</dim>"
         ));
@@ -217,14 +217,14 @@ impl MacosBuilder {
                 .to_string()
         };
 
-        self.note(cformat!("  <dim>Submission ID: {uuid}</dim>"));
+        self.note(cformat_auto!("  <dim>Submission ID: {uuid}</dim>"));
 
         let pending = self.paths.pending_submission(&uuid);
         if !self.dry_run {
             fs::create_dir_all(&pending.dir)?;
             fs::rename(temp_dmg, &pending.dmg)?;
         } else {
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> mkdir -p {}\n<dim>[dry-run]</dim> mv {} {}",
                 pending.dir.display(),
                 temp_dmg.display(),
@@ -242,7 +242,7 @@ impl MacosBuilder {
         if !self.dry_run {
             fs::write(&pending.state, toml::to_string(&state)?)?;
         } else {
-            self.echo(cformat!(
+            self.echo(cformat_auto!(
                 "<dim>[dry-run]</dim> write {}",
                 pending.state.display()
             ));
