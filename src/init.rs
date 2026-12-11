@@ -49,6 +49,22 @@ fn generate_package_swift(app_name: &str) -> String {
     "#}
 }
 
+fn generate_app_swift() -> &'static str {
+    indoc::indoc! {r#"
+        import SwiftUI
+
+        @main
+        struct HelloApp: App {
+            var body: some Scene {
+                WindowGroup {
+                    Text("Hello, world!")
+                        .padding()
+                }
+            }
+        }
+    "#}
+}
+
 pub fn run_init(output_dir: &Path) -> Result<()> {
     let out_path = output_dir.join("crumble.toml");
     if out_path.exists() {
@@ -115,6 +131,21 @@ pub fn run_init(output_dir: &Path) -> Result<()> {
         cprintln!("Created <dim>{}</dim>", pkg_path.display());
     }
 
+    if include_macos {
+        let source_dir = output_dir.join("Sources").join(&app_name);
+        let source_path = source_dir.join("App.swift");
+        if source_path.exists() {
+            cprintln!(
+                "Skipped <dim>{}</dim> (already exists)",
+                source_path.display()
+            );
+        } else {
+            std::fs::create_dir_all(&source_dir)?;
+            std::fs::write(&source_path, generate_app_swift())?;
+            cprintln!("Created <dim>{}</dim>", source_path.display());
+        }
+    }
+
     let gitignore_path = output_dir.join(".gitignore");
     if gitignore_path.exists() {
         cprintln!(
@@ -161,6 +192,13 @@ mod tests {
         assert!(pkg.contains("swift-tools-version: 6.0"));
         assert!(pkg.contains("name: \"Foo\""));
         assert!(pkg.contains("name: \"Foo\",\n            path: \"Sources/Foo\""));
+    }
+
+    #[test]
+    fn app_swift_is_hello_world() {
+        let src = generate_app_swift();
+        assert!(src.contains("@main"));
+        assert!(src.contains("Hello, world!"));
     }
 
     #[test]
