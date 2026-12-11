@@ -313,7 +313,7 @@ fn print_config() {
         xcassets catalog compiled via actool. On macOS it compiles into
         Contents/Resources/Assets.car and does not contain the app icon. The macOS
         deployment target is read from Package.swift's platforms entry; defaults
-        to 14.0 if none. On iOS it is the full catalog and takes precedence over
+        to 15.0 if none. On iOS it is the full catalog and takes precedence over
         [build.icon].
 
         ## [provisioning] optional

@@ -38,7 +38,7 @@ fn generate_package_swift(app_name: &str) -> String {
 
         let package = Package(
             name: "{app_name}",
-            platforms: [.macOS(.v14)],
+            platforms: [.macOS(.v15)],
             targets: [
                 .executableTarget(
                     name: "{app_name}",

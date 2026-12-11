@@ -270,7 +270,7 @@ impl MacosBuilder {
 
     /// The macOS deployment target `actool` should compile assets for, read
     /// from `Package.swift`'s `platforms: [.macOS(.vXX)]` declaration via
-    /// `swift package dump-package`. Falls back to `"14.0"` when the
+    /// `swift package dump-package`. Falls back to `"15.0"` when the
     /// manifest declares no macOS platform minimum (a valid, common case).
     fn macos_deployment_target(&self) -> Result<String> {
         if self.dry_run {
@@ -511,7 +511,7 @@ fn build_xpc_service(mut xpc: serde_json::Map<String, Value>) -> serde_json::Map
 
 /// Pull the macOS deployment target out of `swift package dump-package`'s
 /// JSON output (its `platforms: [{platformName, version}]` array). Falls
-/// back to `"14.0"` when the manifest declares no macOS platform minimum.
+/// back to `"15.0"` when the manifest declares no macOS platform minimum.
 fn parse_macos_deployment_target(dump_package_json: &str) -> Result<String> {
     let manifest: Value = serde_json::from_str(dump_package_json)
         .context("Failed to parse `swift package dump-package` output as JSON")?;
@@ -521,7 +521,7 @@ fn parse_macos_deployment_target(dump_package_json: &str) -> Result<String> {
         .flatten()
         .find(|p| p["platformName"] == "macos")
         .and_then(|p| p["version"].as_str());
-    Ok(version.unwrap_or("14.0").to_string())
+    Ok(version.unwrap_or("15.0").to_string())
 }
 
 #[cfg(test)]
@@ -655,13 +655,13 @@ mod tests {
     #[test]
     fn deployment_target_ignores_other_platforms() {
         let json = r#"{"platforms":[{"platformName":"ios","version":"17.0","options":[]}]}"#;
-        assert_eq!(parse_macos_deployment_target(json).unwrap(), "14.0");
+        assert_eq!(parse_macos_deployment_target(json).unwrap(), "15.0");
     }
 
     #[test]
     fn deployment_target_falls_back_when_platforms_absent() {
         let json = r#"{"platforms":[]}"#;
-        assert_eq!(parse_macos_deployment_target(json).unwrap(), "14.0");
+        assert_eq!(parse_macos_deployment_target(json).unwrap(), "15.0");
     }
 
     #[test]

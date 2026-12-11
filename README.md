@@ -513,7 +513,7 @@ A `[build]` key pointing at a `.xcassets` directory to compile with `xcrun actoo
 assets_dir = "Sources/App/Assets.xcassets"
 ```
 
-crumble reads `actool`'s `--minimum-deployment-target` from `Package.swift`'s `platforms: [.macOS(.vXX)]` entry (via `swift package dump-package`). If the manifest declares no macOS platform minimum, it falls back to `14.0`.
+crumble reads `actool`'s `--minimum-deployment-target` from `Package.swift`'s `platforms: [.macOS(.vXX)]` entry (via `swift package dump-package`). If the manifest declares no macOS platform minimum, it falls back to `15.0`.
 
 ### `[provisioning]` (optional)
 
@@ -949,7 +949,7 @@ The host app and each extension are separate executable targets in the same `Pac
 ```swift
 let package = Package(
     name: "MyApp",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     targets: [
         .executableTarget(name: "MyApp",          path: "Sources/App"),
         .executableTarget(name: "MyAppExtension", path: "Sources/Extension"),
