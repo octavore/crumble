@@ -1,7 +1,9 @@
+use std::collections::HashSet;
+use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 
-use anyhow::{Result, bail};
-use clml::{cformat_auto, cformatdoc_auto};
+use anyhow::{Context, Result, bail};
+use clml::{cformat_auto, cformatdoc_auto, cprintln};
 
 use crate::apple::appstore::AppStoreClient;
 use crate::apple::capabilities::{CapabilityDef, RequiredCapabilities};
@@ -9,8 +11,8 @@ use crate::apple::provisioning::FreeProfileTarget;
 use crate::apple::{capabilities, provisioning};
 use crate::builder::IosBuilder;
 use crate::builder::profile::{
-    CertKind, PinnedExpectations, ProfileExpectations, ProfileRequest, check_pinned_profile,
-    enable_capabilities, report_pinned_findings,
+    CertKind, IDENTIFIERS_URL, PinnedExpectations, ProfileExpectations, ProfileRequest,
+    check_pinned_profile, enable_capabilities, report_pinned_findings,
 };
 use crate::config::{IosProvisioningBackend, Platform};
 use crate::devices::DeviceSet;
@@ -28,6 +30,47 @@ pub(super) struct ProfileTarget {
     pub entitlements_json_path: Option<PathBuf>,
     /// `capabilities` names of the target. Only the host has these.
     pub capability_names: Vec<String>,
+}
+
+const PROFILES_URL: &str = "https://developer.apple.com/account/resources/profiles/list";
+
+/// Changes crumble makes on App Store Connect for one bundle ID, shown before
+/// they are made.
+struct PortalPlan<'a> {
+    bundle_id: &'a str,
+    /// Bundle ID is not registered on the portal.
+    register: bool,
+    /// Required capabilities not yet enabled on the bundle ID.
+    enable: Vec<&'static CapabilityDef>,
+    profile_name: &'a str,
+    udids: Vec<String>,
+}
+
+impl PortalPlan<'_> {
+    /// Text for the confirmation prompt.
+    fn render(&self) -> String {
+        let mut lines = vec![cformat_auto!("Bundle ID <bold>{}</bold>:", self.bundle_id)];
+        if self.register {
+            lines.push(cformat_auto!("  <green>-</green> Register the bundle ID."));
+        }
+        if !self.enable.is_empty() {
+            let names: Vec<&str> = self.enable.iter().map(|c| c.name).collect();
+            lines.push(cformat_auto!(
+                "  <green>-</green> Enable capabilities: <cyan>{}</cyan>.",
+                names.join(", ")
+            ));
+        }
+        lines.push(cformat_auto!(
+            "  <green>-</green> Create the development provisioning profile \
+             <cyan>{}</cyan> and cache it locally.",
+            self.profile_name
+        ));
+        lines.push(cformat_auto!(
+            "    Devices, from .crumble/devices.toml: <cyan>{}</cyan>.",
+            self.udids.join(", ")
+        ));
+        lines.join("\n")
+    }
 }
 
 impl IosBuilder {
@@ -255,22 +298,43 @@ impl IosBuilder {
         let mut request = self.profile_request(target, &device_set.udids(), caps);
         request.device_ids = self.match_devices(&client, &device_set)?;
 
-        // Register the bundle ID before creating the profile. Capabilities
-        // must be enabled on the bundle ID for the profile to include them.
         self.step(&format!(
             "Looking up bundle ID {} on App Store Connect...",
             target.bundle_id
         ));
-        let bundle_id_ref = request.ensure_bundle_id(&client)?;
+        let existing_ref = client.find_bundle_id(&target.bundle_id)?;
+        let enabled = match &existing_ref {
+            Some(id) => client.enabled_capability_types(id)?,
+            None => HashSet::new(),
+        };
+        let plan = PortalPlan {
+            bundle_id: &target.bundle_id,
+            register: existing_ref.is_none(),
+            enable: caps
+                .iter()
+                .copied()
+                .filter(|c| !enabled.contains(&c.capability_type))
+                .collect(),
+            profile_name: &request.name,
+            udids: device_set.udids().into_iter().map(String::from).collect(),
+        };
+        self.confirm_portal_changes(&plan)?;
+
+        // Register the bundle ID before creating the profile. Capabilities
+        // must be enabled on the bundle ID for the profile to include them.
+        let bundle_id_ref = match existing_ref {
+            Some(id) => id,
+            None => request.ensure_bundle_id(&client)?,
+        };
         self.note(cformat_auto!(
             "<dim>  Bundle ID: {} (portal ID: {})</dim>",
             target.bundle_id,
             bundle_id_ref
         ));
 
-        if !caps.is_empty() {
+        if !plan.enable.is_empty() {
             self.step("Enabling required capabilities on the bundle ID...");
-            enable_capabilities(&client, &bundle_id_ref, caps, Platform::Ios)?;
+            enable_capabilities(&client, &bundle_id_ref, &plan.enable, Platform::Ios)?;
         }
 
         self.step(&format!(
@@ -282,6 +346,33 @@ impl IosBuilder {
             "<green>✔</green> Profile cached at {}",
             request.cache_path.display()
         ));
+        Ok(())
+    }
+
+    /// Show `plan` and ask before changing App Store Connect. Fails if the
+    /// changes are declined or if no terminal is available to ask.
+    fn confirm_portal_changes(&self, plan: &PortalPlan) -> Result<()> {
+        if !std::io::stdin().is_terminal() {
+            bail!(
+                "Changes on App Store Connect need interactive confirmation, which is \
+                 unavailable without a terminal.\n\
+                 Run `crumble profile fetch` locally, or create the profile at {PROFILES_URL} \
+                 and point `[provisioning] profile` at it.\n{}",
+                plan.render()
+            );
+        }
+        cprintln!("This needs the following on App Store Connect:");
+        cprintln!("{}", plan.render());
+        let confirmed = inquire::Confirm::new("Make these changes on App Store Connect?")
+            .with_default(false)
+            .prompt()
+            .context("reading confirmation")?;
+        if !confirmed {
+            bail!(
+                "Aborted. Make the changes at {IDENTIFIERS_URL} and {PROFILES_URL}, then point \
+                 `[provisioning] profile` at the profile, or re-run and confirm."
+            );
+        }
         Ok(())
     }
 
@@ -351,6 +442,24 @@ mod tests {
 
     fn host_target(builder: &IosBuilder) -> ProfileTarget {
         builder.profile_targets().remove(0)
+    }
+
+    #[test]
+    fn plan_lists_only_missing_changes() {
+        let plan = PortalPlan {
+            bundle_id: "com.example.app",
+            register: false,
+            enable: vec![capabilities::by_name("HealthKit").unwrap()],
+            profile_name: "crumble com.example.app",
+            udids: vec!["AAA".into(), "BBB".into()],
+        };
+        let text = anstream::adapter::strip_str(&plan.render()).to_string();
+        assert!(!text.contains("Register"), "{text}");
+        assert!(text.contains("Enable capabilities: HealthKit."), "{text}");
+        assert!(
+            text.contains("Devices, from .crumble/devices.toml: AAA, BBB."),
+            "{text}"
+        );
     }
 
     #[test]
