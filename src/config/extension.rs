@@ -61,9 +61,11 @@ pub struct ExtensionSection {
     /// JSON describing extra `Info.plist` keys for the extension. crumble
     /// always injects `CFBundle*` identity keys on top of this. An
     /// `NSExtension` object here is merged with the kind-specific dict crumble
-    /// generates: crumble owns `NSExtensionPointIdentifier` and
-    /// `NSExtensionPrincipalClass`, any other subkeys pass through. Optional;
-    /// defaults to an empty object.
+    /// generates. crumble always sets `NSExtensionPointIdentifier`. It sets
+    /// `NSExtensionPrincipalClass` for Safari web extensions, and for other
+    /// kinds only if `principal_class` is configured. Otherwise a value given
+    /// here is kept. Any other subkeys pass through. Optional; defaults to an
+    /// empty object.
     pub info_json_path: Option<PathBuf>,
 
     /// JSON entitlements for the extension. Required for every kind except

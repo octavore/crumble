@@ -40,9 +40,11 @@ pub(crate) fn resolve_build_artifact(entry: &Path, bin_dir: &Path) -> PathBuf {
 
 /// Build the extension's `NSExtension` dict by layering crumble's
 /// config-derived keys over `user_ns_ext` (an `NSExtension` object taken from
-/// `info_json_path`, empty if none). crumble owns `NSExtensionPointIdentifier`
-/// and `NSExtensionPrincipalClass`; every other subkey the user provides
-/// (`NSExtensionAttributes`, `NSExtensionActivationRule`,
+/// `info_json_path`, empty if none). crumble always sets
+/// `NSExtensionPointIdentifier`. It sets `NSExtensionPrincipalClass` for Safari
+/// web extensions, and for other kinds only if `principal_class` is configured.
+/// Otherwise a user-provided value is kept. Every other subkey the user
+/// provides (`NSExtensionAttributes`, `NSExtensionActivationRule`,
 /// `NSExtensionMainStoryboard`, etc) passes through untouched. For Safari web
 /// extensions `SFSafariWebExtensionManifestPath` defaults to
 /// `Resources/manifest.json` but can be overridden.
