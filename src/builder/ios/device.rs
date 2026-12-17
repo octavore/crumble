@@ -1,4 +1,4 @@
-use std::io;
+use std::io::{self, BufRead, IsTerminal};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
@@ -462,18 +462,48 @@ fn resolve_wildcard_entitlements(
     Ok(())
 }
 
-/// Retry a `devicectl` operation for as long as it keeps failing because the
-/// device is locked, prompting the user to unlock it between attempts.
-fn retry_while_locked<T>(udid: &str, mut op: impl FnMut() -> Result<T>) -> Result<T> {
+/// Maximum number of retries of a `devicectl` operation on a locked device.
+const MAX_LOCKED_RETRIES: usize = 5;
+
+/// Retry a `devicectl` operation while it fails because the device is locked,
+/// prompting the user to unlock it between attempts. Fails immediately if
+/// stdin is not a terminal.
+fn retry_while_locked<T>(udid: &str, op: impl FnMut() -> Result<T>) -> Result<T> {
+    let stdin = io::stdin();
+    let interactive = stdin.is_terminal();
+    retry_while_locked_with(udid, &mut stdin.lock(), interactive, op)
+}
+
+/// Retry `op` as in [`retry_while_locked`], reading the retry confirmation
+/// from `input`. Fails if `interactive` is false, if `input` reaches EOF, or
+/// after [`MAX_LOCKED_RETRIES`] retries.
+fn retry_while_locked_with<T>(
+    udid: &str,
+    input: &mut impl BufRead,
+    interactive: bool,
+    mut op: impl FnMut() -> Result<T>,
+) -> Result<T> {
+    let mut retries = 0;
     loop {
         match op() {
             Ok(value) => return Ok(value),
             Err(err) if is_device_locked_error(&err) => {
+                let locked = |err: anyhow::Error| {
+                    err.context(format!(
+                        "Device {udid} is locked. Unlock it and run the command again."
+                    ))
+                };
+                if !interactive || retries >= MAX_LOCKED_RETRIES {
+                    return Err(locked(err));
+                }
+                retries += 1;
                 cprintln!(
                     "<yellow>warning:</yellow> Device {udid} is locked. Unlock it and press \
                      enter to retry."
                 );
-                io::stdin().read_line(&mut String::new())?;
+                if input.read_line(&mut String::new())? == 0 {
+                    return Err(locked(err));
+                }
             },
             Err(err) if is_developer_mode_error(&err) => {
                 return Err(err.context(format!(
@@ -559,6 +589,54 @@ mod tests {
         resolve_wildcard_entitlements(&mut e, Some(&app)).unwrap();
         let got = e.get(ICLOUD_ENVIRONMENT_KEY).unwrap();
         assert_eq!(got.as_string(), Some("Development"));
+    }
+
+    fn locked_op(calls: &mut usize) -> Result<()> {
+        *calls += 1;
+        bail!("kAMDMobileImageMounterDeviceLocked")
+    }
+
+    #[test]
+    fn locked_device_fails_immediately_without_a_terminal() {
+        let mut calls = 0;
+        let mut input = io::Cursor::new("\n\n\n");
+        let err = retry_while_locked_with("UDID", &mut input, false, || locked_op(&mut calls))
+            .unwrap_err();
+        assert_eq!(calls, 1);
+        assert!(err.to_string().contains("is locked"), "{err}");
+    }
+
+    #[test]
+    fn locked_device_stops_retrying_at_eof() {
+        let mut calls = 0;
+        let mut input = io::Cursor::new("\n");
+        retry_while_locked_with("UDID", &mut input, true, || locked_op(&mut calls)).unwrap_err();
+        assert_eq!(calls, 2);
+    }
+
+    #[test]
+    fn locked_device_retries_are_capped() {
+        let mut calls = 0;
+        let mut input = io::Cursor::new("\n".repeat(100));
+        retry_while_locked_with("UDID", &mut input, true, || locked_op(&mut calls)).unwrap_err();
+        assert_eq!(calls, MAX_LOCKED_RETRIES + 1);
+    }
+
+    #[test]
+    fn locked_device_succeeds_after_unlock() {
+        let mut calls = 0;
+        let mut input = io::Cursor::new("\n");
+        let op = || {
+            calls += 1;
+            if calls == 1 {
+                bail!("device is locked")
+            }
+            Ok(calls)
+        };
+        assert_eq!(
+            retry_while_locked_with("UDID", &mut input, true, op).unwrap(),
+            2
+        );
     }
 
     #[test]

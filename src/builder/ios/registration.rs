@@ -1,4 +1,4 @@
-use std::io::{self, Write};
+use std::io::{self, IsTerminal, Write};
 
 use anyhow::{Context, Result, bail};
 use clml::{cformat_auto, cprintln};
@@ -454,6 +454,15 @@ impl IosBuilder {
                 Ok(vec![udid])
             },
             DeviceResolution::Prompt(registered) => {
+                let no_choice = || {
+                    anyhow::anyhow!(
+                        "Multiple registered devices are connected. Select one with \
+                         --device <name|udid> or set [ios] device in crumble.toml."
+                    )
+                };
+                if !io::stdin().is_terminal() {
+                    return Err(no_choice());
+                }
                 cprintln!("<bold>Multiple registered devices connected. Choose:</bold>");
                 cprintln!("  <bold>0</bold>. All devices");
                 for (i, (_, name)) in registered.iter().enumerate() {
@@ -463,7 +472,9 @@ impl IosBuilder {
                     print!("Device [0-{}]: ", registered.len());
                     io::stdout().flush()?;
                     let mut line = String::new();
-                    io::stdin().read_line(&mut line)?;
+                    if io::stdin().read_line(&mut line)? == 0 {
+                        return Err(no_choice());
+                    }
                     let n: usize = line.trim().parse().unwrap_or(usize::MAX);
                     if n == 0 {
                         return Ok(registered.into_iter().map(|(udid, _)| udid).collect());
